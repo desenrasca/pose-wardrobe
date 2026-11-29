@@ -174,7 +174,7 @@ export function useRigViewer(list: LibraryItem[]) {
                     }));
                     toast.success(`${pose.code} のリグを保存しました。`);
                 },
-                onRefit: () => structuredClone(fit.figures),
+                onRefit: () => structuredClone(fit.autoFigures ?? fit.figures),
                 onCreate: (views, figures) =>
                     void announceCreated(
                         createPose(
