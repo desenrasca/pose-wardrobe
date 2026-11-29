@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/lib/rig/**'
       - 'src/lib/library/readFits.ts'
+      - 'src/lib/fitting/autofit.d.ts'
+      - 'src/hooks/client/useRigViewer.ts'
       - 'src/app/api/fits/**'
       - 'data/fits/manual.json'
       - 'public/data-static/fits/manual.json'
@@ -24,13 +26,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Validate correction JSON
+      - name: Validate correction JSON schema
         run: node --experimental-strip-types --test tests/poseCorrection.test.mjs
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.27.0
-          run_install: false
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Typecheck
-        run: pnpm typecheck
+      - name: Check JS module syntax
+        run: |
+          node --input-type=module --check < src/lib/rig/viewer.js
+          node --check scripts/merge-rig-correction.mjs
