@@ -1,6 +1,6 @@
 import { readCatalogue } from '@/lib/catalogue/readCatalogue';
 import { autoFit, startFigures } from '@/lib/fitting/autofit';
-import { ensureFitData } from '@/lib/library/readFits';
+import { ensureFitData, getManualRigCorrection } from '@/lib/library/readFits';
 
 export async function GET(_request: Request, context: RouteContext<'/api/fits/[code]'>) {
     const { code } = await context.params;
@@ -12,7 +12,17 @@ export async function GET(_request: Request, context: RouteContext<'/api/fits/[c
     await ensureFitData();
 
     const fit = autoFit(pose);
-    if (!fit) return Response.json({ source: 'stock', figures: startFigures(pose), cams: {}, approx: true, props: null });
+    const base = fit ?? { source: 'stock' as const, figures: startFigures(pose), cams: {}, approx: true, props: null };
+    const correction = getManualRigCorrection(code);
 
-    return Response.json(fit, { headers: { 'Cache-Control': 'public, max-age=3600' } });
+    // Never let a stale/mismatched override silently drop a person.
+    if (correction && correction.figures.length === base.figures.length) {
+        return Response.json(
+            { ...base, figures: correction.figures, source: 'edited', approx: false },
+            { headers: { 'Cache-Control': 'public, max-age=3600' } }
+        );
+    }
+    if (correction) console.warn(`Ignoring manual rig correction with mismatched figure count: ${code}`);
+
+    return Response.json(base, { headers: { 'Cache-Control': 'public, max-age=3600' } });
 }
