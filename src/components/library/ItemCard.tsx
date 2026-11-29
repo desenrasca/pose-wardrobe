@@ -40,7 +40,7 @@ export function ItemCard({ item, angle, selected, favourite, rigged, compared, o
                 <Badge variant="secondary" className="absolute top-2 left-2 font-mono text-[10px]">
                     {itemLabel(item)}
                 </Badge>
-                {rigged ? <Badge className="absolute bottom-2 left-2 text-[10px]">rig</Badge> : null}
+                {rigged ? <Badge className="absolute bottom-2 left-2 text-[10px]">リグ</Badge> : null}
                 {favourite ? <StarIcon className="absolute top-2 right-2 size-4 fill-amber-400 text-amber-400" /> : null}
             </button>
             <div className="flex items-start gap-1">
@@ -48,7 +48,7 @@ export function ItemCard({ item, angle, selected, favourite, rigged, compared, o
                 <button
                     type="button"
                     onClick={() => onToggleCompare(item.uid)}
-                    aria-label={compared ? 'Remove from compare' : 'Add to compare'}
+                    aria-label={compared ? '比較から外す' : '比較に追加'}
                     aria-pressed={compared}
                     className={cn(
                         'flex size-5 shrink-0 items-center justify-center rounded border text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100',

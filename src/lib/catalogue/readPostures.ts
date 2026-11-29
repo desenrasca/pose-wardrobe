@@ -1,9 +1,7 @@
+import { loadDataText } from '@/lib/catalogue/dataText';
 import { hasLegs, isDuo, type Keypoint, postureNotes } from '@/lib/catalogue/describePose';
 import type { Pose } from '@/lib/catalogue/types';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 
-const FIT_FILES = path.join(process.cwd(), 'data', 'fits');
 const FRONT = '正面';
 
 interface DetectedFigure {
@@ -75,19 +73,20 @@ function frontKeypoints(code: string, landmarks: Detections, keypoints: Detectio
     });
 }
 
-export async function readPostures(poses: Pose[]): Promise<Map<string, string[]>> {
+export async function readPostures(poses: Pose[]): Promise<Map<string, { en: string[]; ja: string[] }>> {
     const [landmarks, keypoints] = await Promise.all(
-        ['autofit.json', 'dwfit.json'].map(async (file) => JSON.parse(await readFile(path.join(FIT_FILES, file), 'utf8')) as Detections)
+        ['autofit.json', 'dwfit.json'].map(async (file) => JSON.parse(await loadDataText(`fits/${file}`)) as Detections)
     );
-    const postures = new Map<string, string[]>();
+    const postures = new Map<string, { en: string[]; ja: string[] }>();
 
     for (const pose of poses) {
         if (isDuo(pose) || !hasLegs(pose)) continue;
 
         const points = frontKeypoints(pose.code, landmarks, keypoints);
         const notes = points ? postureNotes(points, true) : [];
+        const notesJa = points ? postureNotes(points, true, 'ja') : [];
 
-        if (notes.length) postures.set(pose.code, notes);
+        if (notes.length || notesJa.length) postures.set(pose.code, { en: notes, ja: notesJa });
     }
 
     return postures;

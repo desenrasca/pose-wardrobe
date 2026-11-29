@@ -56,9 +56,9 @@ export function usePickerDialog(kind: PickerKind) {
                 source: visible as LibraryItem[],
                 groups: [
                     ...(mine.length
-                        ? [{ key: MINE, name: 'My poses', count: visible.filter((pose) => pose.uid.startsWith('m:')).length }]
+                        ? [{ key: MINE, name: 'マイ・ポーズ', count: visible.filter((pose) => pose.uid.startsWith('m:')).length }]
                         : []),
-                    ...lines.map((line) => ({ key: line.key, name: line.name, count: counts.get(line.key) ?? 0 }))
+                    ...lines.map((line) => ({ key: line.key, name: line.key, count: counts.get(line.key) ?? 0 }))
                 ]
             };
         }
@@ -73,7 +73,7 @@ export function usePickerDialog(kind: PickerKind) {
                 source: visible as LibraryItem[],
                 groups: catalogue.categories
                     .filter((category) => showAdult || !ADULT_COSTUME_CATEGORIES.has(category.key))
-                    .map((category) => ({ key: category.key, name: category.name, count: counts.get(category.key) ?? 0 }))
+                    .map((category) => ({ key: category.key, name: category.key, count: counts.get(category.key) ?? 0 }))
             };
         }
 

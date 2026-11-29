@@ -36,21 +36,21 @@ export function ItemInspector(props: ItemInspectorProps) {
         return (
             <Sheet open={!!item} onOpenChange={(open) => !open && onClose()}>
                 <SheetContent side="bottom" className="max-h-[78dvh] overflow-y-auto p-4">
-                    <SheetTitle className="sr-only">{item ? itemLabel(item) : 'Details'}</SheetTitle>
+                    <SheetTitle className="sr-only">{item ? itemLabel(item) : '詳細'}</SheetTitle>
                     {item ? <InspectorBody {...props} item={item} /> : null}
                 </SheetContent>
             </Sheet>
         );
 
     return (
-        <aside aria-label="Details" className="hidden w-[380px] shrink-0 flex-col overflow-y-auto border-l md:flex">
+        <aside aria-label="詳細" className="hidden w-[380px] shrink-0 flex-col overflow-y-auto border-l md:flex">
             {item ? (
                 <div className="relative p-4">
                     <Button
                         variant="ghost"
                         size="icon-sm"
                         className="absolute top-3 right-3 z-10"
-                        aria-label="Close details"
+                        aria-label="詳細を閉じる"
                         onClick={onClose}
                     >
                         <XIcon />
@@ -59,8 +59,8 @@ export function ItemInspector(props: ItemInspectorProps) {
                 </div>
             ) : (
                 <div className="m-auto max-w-60 p-6 text-center text-sm text-muted-foreground">
-                    <p className="mb-1 font-medium text-foreground">Nothing selected</p>
-                    Pick a pose or costume to see it large, every angle and its 3D rig. Double-click to view it full screen.
+                    <p className="mb-1 font-medium text-foreground">何も選択されていません</p>
+                    ポーズや衣装を選ぶと、拡大表示・全アングル・3Dリグが見られます。ダブルクリックで全画面表示になります。
                 </div>
             )}
         </aside>

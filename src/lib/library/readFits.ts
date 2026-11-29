@@ -1,16 +1,11 @@
+import { loadDataText } from '@/lib/catalogue/dataText';
 import { setFitData } from '@/lib/fitting/autofit';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 
-const FIT_FILES = path.join(process.cwd(), 'data', 'fits');
+let loaded = false;
 
-let loading: Promise<void> | null = null;
-
-export function ensureFitData(): Promise<void> {
-    loading ??= Promise.all([
-        readFile(path.join(FIT_FILES, 'autofit.json'), 'utf8'),
-        readFile(path.join(FIT_FILES, 'dwfit.json'), 'utf8')
-    ]).then(([autofit, dwfit]) => setFitData(JSON.parse(autofit), JSON.parse(dwfit)));
-
-    return loading;
+export async function ensureFitData(): Promise<void> {
+    if (loaded) return;
+    const [autofit, dwfit] = await Promise.all([loadDataText('fits/autofit.json'), loadDataText('fits/dwfit.json')]);
+    setFitData(JSON.parse(autofit), JSON.parse(dwfit));
+    loaded = true;
 }

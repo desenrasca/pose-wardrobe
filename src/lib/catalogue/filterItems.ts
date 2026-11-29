@@ -1,4 +1,5 @@
 import { type Costume, isPose, type LibraryItem, type Pose } from '@/lib/catalogue/types';
+import { wordJa } from '@/lib/catalogue/wordsJa';
 
 export type SortOrder = 'number' | 'name' | 'shuffle';
 
@@ -18,9 +19,12 @@ function queryTerms(query: string): string[] {
 }
 
 function haystack(item: LibraryItem): string {
-    if (isPose(item)) return `${item.code} ${item.name} ${item.cls} ${item.lineName}`.toLowerCase();
+    if (isPose(item))
+        return `${item.code} ${item.name} ${item.nameJa ?? ''} ${item.cls} ${item.clsJa ?? ''} ${item.lineName} ${item.line}`.toLowerCase();
 
-    return `${item.id} ${item.words.join(' ')} ${item.catName}`.toLowerCase();
+    const wordsJa = item.words.map((word) => wordJa(word)).join(' ');
+
+    return `${item.id} ${item.words.join(' ')} ${wordsJa} ${item.catName} ${item.cat}`.toLowerCase();
 }
 
 function seededRandom(seed: number): () => number {

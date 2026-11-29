@@ -19,9 +19,9 @@ export function PromptBlock({ title, text, note, compact }: PromptBlockProps) {
         <section className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3">
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-                <Button variant="outline" size="xs" aria-label={`Copy ${title.toLowerCase()}`} onClick={() => void copy()}>
+                <Button variant="outline" size="xs" aria-label={`${title}をコピー`} onClick={() => void copy()}>
                     {copied ? <CheckIcon /> : <CopyIcon />}
-                    {copied ? 'Copied' : 'Copy'}
+                    {copied ? 'コピー済み' : 'コピー'}
                 </Button>
             </div>
             <p className={cn('whitespace-pre-line', compact ? 'line-clamp-3 text-xs text-muted-foreground' : 'text-sm leading-relaxed')}>

@@ -86,8 +86,8 @@ export function LibrarySidebar({ onNavigate }: LibrarySidebarProps) {
     } = useLibrarySidebar();
 
     return (
-        <nav aria-label="Library" className="flex h-full flex-col">
-            <Link href="/" className="flex items-center gap-2 px-4 py-4 text-sm font-semibold" aria-label="AI Library home">
+        <nav aria-label="ライブラリ" className="flex h-full flex-col">
+            <Link href="/" className="flex items-center gap-2 px-4 py-4 text-sm font-semibold" aria-label="AI Library ホーム">
                 <img src="/logo.svg" alt="" className="size-6" />
                 <span>AI Library</span>
             </Link>
@@ -96,8 +96,8 @@ export function LibrarySidebar({ onNavigate }: LibrarySidebarProps) {
                     <div key={section.title} className="mb-4">
                         <div className="flex items-center justify-between px-2 pb-1 text-xs font-medium text-muted-foreground">
                             {section.title}
-                            {section.title === 'Boards' ? (
-                                <Button variant="ghost" size="icon-xs" aria-label="New board" onClick={() => setBoardDialogOpen(true)}>
+                            {section.title === 'ボード' ? (
+                                <Button variant="ghost" size="icon-xs" aria-label="新しいボード" onClick={() => setBoardDialogOpen(true)}>
                                     <PlusIcon />
                                 </Button>
                             ) : null}
@@ -110,35 +110,35 @@ export function LibrarySidebar({ onNavigate }: LibrarySidebarProps) {
                 ))}
             </div>
             <label className="flex items-center justify-between gap-2 border-t px-4 py-2.5 text-xs text-muted-foreground">
-                Show adult categories
-                <Switch checked={showAdult} onCheckedChange={setShowAdult} aria-label="Show adult categories" />
+                アダルトカテゴリを表示
+                <Switch checked={showAdult} onCheckedChange={setShowAdult} aria-label="アダルトカテゴリを表示" />
             </label>
             <div className="flex items-center gap-1 border-t p-2">
                 <Button variant="ghost" size="sm" onClick={exportLibrary}>
                     <DownloadIcon />
-                    Export
+                    エクスポート
                 </Button>
                 <Button variant="ghost" size="sm" onClick={importLibrary}>
                     <UploadIcon />
-                    Import
+                    インポート
                 </Button>
                 <Button
                     variant="ghost"
                     size="icon-sm"
                     className="ml-auto"
-                    aria-label="Source code on GitHub"
+                    aria-label="GitHubでソースコードを見る"
                     nativeButton={false}
                     render={<a href="https://github.com/opensegra/ai-library" target="_blank" rel="noreferrer" />}
                 >
                     <GithubMark />
                 </Button>
-                <Button variant="ghost" size="icon-sm" aria-label="Switch theme" onClick={toggleTheme}>
+                <Button variant="ghost" size="icon-sm" aria-label="テーマを切り替え" onClick={toggleTheme}>
                     {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
                 </Button>
             </div>
             <div className="flex justify-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground">
-                <Link href="/terms" className="hover:text-foreground">Terms</Link>
-                <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+                <Link href="/terms" className="hover:text-foreground">利用規約</Link>
+                <Link href="/privacy" className="hover:text-foreground">プライバシー</Link>
             </div>
             <NewBoardDialog open={boardDialogOpen} onOpenChange={setBoardDialogOpen} onCreate={createBoard} />
         </nav>

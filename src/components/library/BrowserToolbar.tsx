@@ -34,7 +34,7 @@ interface BrowserToolbarProps {
     onCompare: () => void;
 }
 
-const SORT_LABELS: Record<SortOrder, string> = { number: 'Number', name: 'Name', shuffle: 'Shuffle' };
+const SORT_LABELS: Record<SortOrder, string> = { number: '番号', name: '名前', shuffle: 'シャッフル' };
 
 export function BrowserToolbar({
     title,
@@ -60,9 +60,9 @@ export function BrowserToolbar({
                 <Input
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
-                    placeholder={showsAngles ? 'Search name or ID: kneeling, P-EV-015' : 'Search words or ID: lace coat, C-WI-0004'}
+                    placeholder={showsAngles ? '名前・IDで検索（例：P-EV-015）' : 'キーワード・IDで検索（例：C-WI-0004）'}
                     className="pl-8"
-                    aria-label="Search"
+                    aria-label="検索"
                 />
             </div>
             {showsAngles ? (
@@ -71,18 +71,18 @@ export function BrowserToolbar({
                     onValueChange={(value) => value[0] && onAngle(value[0])}
                     variant="outline"
                     size="sm"
-                    aria-label="Angle shown"
+                    aria-label="表示アングル"
                     className="max-w-full overflow-x-auto"
                 >
                     {ANGLES.map((entry) => (
-                        <ToggleGroupItem key={entry.jp} value={entry.jp} title={`${entry.en} (${entry.k})`}>
-                            {entry.en}
+                        <ToggleGroupItem key={entry.jp} value={entry.jp} title={entry.jp}>
+                            {entry.jp}
                         </ToggleGroupItem>
                     ))}
                 </ToggleGroup>
             ) : null}
             <Select value={sort} onValueChange={(value) => onSort(value as SortOrder)}>
-                <SelectTrigger size="sm" aria-label="Sort" className="w-28">
+                <SelectTrigger size="sm" aria-label="並び替え" className="w-28">
                     <SelectValue>{SORT_LABELS[sort]}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -96,11 +96,11 @@ export function BrowserToolbar({
             <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
                     <SlidersHorizontalIcon />
-                    View
+                    表示
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-64">
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel>Thumbnail size</DropdownMenuLabel>
+                        <DropdownMenuLabel>サムネイルサイズ</DropdownMenuLabel>
                         <div className="px-2 pb-2">
                             <Slider
                                 value={[cellSize]}
@@ -108,23 +108,23 @@ export function BrowserToolbar({
                                 max={300}
                                 step={4}
                                 onValueChange={(value) => setCellSize(Array.isArray(value) ? value[0] : value)}
-                                aria-label="Thumbnail size"
+                                aria-label="サムネイルサイズ"
                             />
                         </div>
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuCheckboxItem checked={adjustments.flip} onCheckedChange={(checked) => setAdjustment({ flip: checked })}>
-                        Mirror images
+                        左右反転
                     </DropdownMenuCheckboxItem>
                     <DropdownMenuCheckboxItem
                         checked={adjustments.invert}
                         onCheckedChange={(checked) => setAdjustment({ invert: checked })}
                     >
-                        Invert
+                        色を反転
                     </DropdownMenuCheckboxItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel>Contrast</DropdownMenuLabel>
+                        <DropdownMenuLabel>コントラスト</DropdownMenuLabel>
                         <div className="px-2 pb-2">
                             <Slider
                                 value={[adjustments.contrast]}
@@ -132,12 +132,12 @@ export function BrowserToolbar({
                                 max={1.8}
                                 step={0.05}
                                 onValueChange={(value) => setAdjustment({ contrast: Array.isArray(value) ? value[0] : value })}
-                                aria-label="Contrast"
+                                aria-label="コントラスト"
                             />
                         </div>
                     </DropdownMenuGroup>
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel>Tint</DropdownMenuLabel>
+                        <DropdownMenuLabel>色合い</DropdownMenuLabel>
                         <div className="px-2 pb-2">
                             <Slider
                                 value={[adjustments.tint]}
@@ -145,16 +145,16 @@ export function BrowserToolbar({
                                 max={360}
                                 step={5}
                                 onValueChange={(value) => setAdjustment({ tint: Array.isArray(value) ? value[0] : value })}
-                                aria-label="Tint"
+                                aria-label="色合い"
                             />
                         </div>
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={resetView}>Reset view</DropdownMenuItem>
+                    <DropdownMenuItem onClick={resetView}>表示をリセット</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             <Button variant={compareCount ? 'default' : 'outline'} size="sm" onClick={onCompare}>
-                Compare{compareCount ? ` ${compareCount}` : ''}
+                比較{compareCount ? ` ${compareCount}` : ''}
             </Button>
         </div>
     );

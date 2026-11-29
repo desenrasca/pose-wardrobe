@@ -40,22 +40,22 @@ export function ImageViewer({ image, onOpenChange, onCopy, onDelete, driveAvaila
                                 render={<a href={image.result.image?.dataUrl} download={`${image.result.label}.png`} />}
                             >
                                 <DownloadIcon />
-                                Download
+                                ダウンロード
                             </Button>
                             <Button variant="outline" size="sm" onClick={() => onCopy(image.result.prompt)}>
                                 <CopyIcon />
-                                Copy prompt
+                                プロンプトをコピー
                             </Button>
                             {driveAvailable ? (
                                 image.result.driveFileId ? (
                                     <span className="flex items-center gap-1 px-2 text-sm text-muted-foreground">
                                         <CloudCheckIcon className="size-4" />
-                                        Saved to Drive
+                                        Drive に保存済み
                                     </span>
                                 ) : (
                                     <Button variant="outline" size="sm" onClick={() => onSaveToDrive(image)}>
                                         <CloudUploadIcon />
-                                        Save to Drive
+                                        Drive に保存
                                     </Button>
                                 )
                             ) : null}
@@ -69,7 +69,7 @@ export function ImageViewer({ image, onOpenChange, onCopy, onDelete, driveAvaila
                                 }}
                             >
                                 <Trash2Icon />
-                                Delete
+                                削除
                             </Button>
                         </div>
                     </>

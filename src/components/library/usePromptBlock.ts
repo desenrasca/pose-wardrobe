@@ -9,12 +9,12 @@ export function usePromptBlock(text: string) {
 
     const copy = async () => {
         if (!(await copyText(text))) {
-            toast.error('The browser blocked copying.');
+            toast.error('ブラウザにコピーがブロックされました。');
             return;
         }
 
         setCopied(true);
-        toast.success('Prompt copied.');
+        toast.success('プロンプトをコピーしました。');
         window.setTimeout(() => setCopied(false), 1500);
     };
 

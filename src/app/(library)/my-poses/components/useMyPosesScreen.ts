@@ -34,12 +34,12 @@ export function useMyPosesScreen() {
         setConfirming(null);
         write({ item: null });
 
-        toast.success(`${pose.code} deleted.`);
+        toast.success(`${pose.code} を削除しました。`);
     };
 
     const sendToStudio = (pose: MyPose) => {
         addPose(`m:${pose.id}`, view?.jp ?? pose.views[0].jp);
-        toast.success(`${pose.code} added to the studio.`);
+        toast.success(`${pose.code} をスタジオに追加しました。`);
     };
 
     return {

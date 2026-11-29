@@ -2,76 +2,74 @@ import { LegalLayout, LegalSection } from '@/components/site/MarketingFrame';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Privacy',
-    description: 'How AI Library handles browser-saved work, uploaded references, image providers and Google Drive.'
+    title: 'プライバシー',
+    description: 'AI Library が、ブラウザに保存された作業内容、アップロードされたリファレンス、画像プロバイダ、Google Drive をどう取り扱うか。'
 };
 
 export default function PrivacyPage() {
     return (
         <LegalLayout
-            title="Privacy"
-            intro="AI Library is designed to keep your library and studio work in your browser. Some features send selected material to third-party services when you ask them to do something."
+            title="プライバシー"
+            intro="AI Library は、ライブラリとスタジオの作業内容をあなたのブラウザ内に保持するよう設計されています。一部の機能では、あなたが何かをするよう指示したときに、選択した素材をサードパーティのサービスへ送信します。"
         >
-            <LegalSection title="What stays in your browser">
+            <LegalSection title="ブラウザ内に留まるもの">
                 <p>
-                    Favourites, boards, recently viewed items, saved rig edits, studio settings and API keys are stored in your browser.
-                    Saved poses and studio conversations, including attached photos and generated images, are kept in browser storage on
-                    your device.
+                    お気に入り、ボード、最近見たアイテム、保存したリグ編集、スタジオ設定、APIキーは、あなたのブラウザに保存されます。
+                    保存したポーズや、添付写真と生成画像を含むスタジオの会話も、あなたのデバイス上のブラウザストレージに保持されます。
                 </p>
                 <p>
-                    Pose from your image analyzes the selected image in your browser. That feature does not upload the image to AI Library’s
-                    server.
-                </p>
-            </LegalSection>
-            <LegalSection title="When you use image generation">
-                <p>
-                    When you submit a studio request, the prompt and the selected model photos, environment photo, pose references and
-                    costume references are sent to the image service you chose. Puter requests are made from your browser. Other configured
-                    services are called through the app’s generation endpoint. If you use your own key, it is sent with that request and
-                    forwarded to the selected provider to make the image.
-                </p>
-                <p>
-                    The selected provider may process or retain the information under its own privacy policy and terms. Review those
-                    policies before sending personal or sensitive material. Do not include information you do not want that provider to
-                    receive.
+                    「画像からポーズ」は、選択した画像をあなたのブラウザ内で解析します。この機能が画像を AI Library のサーバーへアップロードすることは
+                    ありません。
                 </p>
             </LegalSection>
-            <LegalSection title="API keys and settings">
+            <LegalSection title="画像生成を使うとき">
                 <p>
-                    Service settings and keys you enter are saved in browser storage so the studio can use them again. A key is sent only
-                    when you submit a request for that service. You can remove saved keys in Image settings or clear this site’s browser
-                    storage.
+                    スタジオのリクエストを送信すると、プロンプトと、選択したモデル写真、環境写真、ポーズリファレンス、
+                    衣装リファレンスが、あなたが選んだ画像サービスへ送信されます。Puter へのリクエストはブラウザから直接行われます。その他の設定済み
+                    サービスは、アプリの生成エンドポイント経由で呼び出されます。自分のキーを使う場合、そのキーはリクエストとともに送信され、
+                    画像を作るために選択したプロバイダへ転送されます。
+                </p>
+                <p>
+                    選択したプロバイダは、そのプロバイダ自身のプライバシーポリシーと規約のもとで情報を処理・保持することがあります。個人情報や
+                    機微な素材を送る前に、それらのポリシーを確認してください。そのプロバイダに受け取ってほしくない情報は含めないでください。
+                </p>
+            </LegalSection>
+            <LegalSection title="APIキーと設定">
+                <p>
+                    入力したサービス設定とキーは、スタジオが再び使えるようブラウザストレージに保存されます。キーが送信されるのは、そのサービスへの
+                    リクエストを送信するときだけです。保存したキーは「画像設定」で削除するか、このサイトのブラウザ
+                    ストレージを消去することで削除できます。
                 </p>
             </LegalSection>
             <LegalSection title="Google Drive">
                 <p>
-                    If Drive saving is enabled and you connect your Google account, the app uses Google’s{' '}
-                    <code className="rounded bg-[#eae4db] px-1.5 py-0.5 text-sm">drive.file</code> permission to create and manage files it
-                    creates for AI Library. Images are uploaded to your Drive only when you choose to save them or enable automatic saving.
-                    Google handles account access and uploaded files under its own privacy terms.
+                    Drive への保存が有効で Google アカウントを接続している場合、アプリは Google の{' '}
+                    <code className="rounded bg-[#eae4db] px-1.5 py-0.5 text-sm">drive.file</code> 権限を使って、AI Library 用のファイルを
+                    作成・管理します。画像があなたの Drive へアップロードされるのは、保存を選んだとき、または自動保存を有効にしたときだけです。
+                    Google はアカウントアクセスとアップロードされたファイルを、Google 自身のプライバシー規約のもとで取り扱います。
                 </p>
             </LegalSection>
-            <LegalSection title="Storage and deletion">
+            <LegalSection title="保存と削除">
                 <p>
-                    Browser-saved information remains on your device until you remove it in the app or clear the site’s data in your
-                    browser. Clearing site data also removes local preferences and saved work. Files already saved to Google Drive must be
-                    removed from Drive.
+                    ブラウザに保存された情報は、アプリ内で削除するか、ブラウザでサイトのデータを消去するまで、あなたのデバイスに残ります。
+                    サイトデータを消去すると、ローカルの設定と保存した作業内容も削除されます。Google Drive に保存済みのファイルは、Drive から
+                    削除する必要があります。
                 </p>
             </LegalSection>
-            <LegalSection title="Hosting and external services">
+            <LegalSection title="ホスティングと外部サービス">
                 <p>
-                    The app’s hosting provider may process ordinary technical request information to deliver and protect the site. The app
-                    also loads external services when you choose related features, including image providers, Google sign-in and Drive, and
-                    Puter. Their handling of information is governed by their own policies.
+                    アプリのホスティングプロバイダは、サイトの配信と保護のために、通常の技術的なリクエスト情報を処理することがあります。また、
+                    関連機能を選んだとき、アプリは画像プロバイダ、Google サインインと Drive、Puter などの外部サービスを読み込みます。
+                    それらの情報の取り扱いは、各サービスのポリシーに従います。
                 </p>
             </LegalSection>
-            <LegalSection title="Contact">
+            <LegalSection title="お問い合わせ">
                 <p>
-                    Questions or privacy requests can be raised in the{' '}
+                    質問やプライバシーに関するリクエストは、{' '}
                     <a className="underline underline-offset-4" href="https://github.com/opensegra/ai-library/issues">
-                        AI Library project issue tracker
+                        AI Library プロジェクトの Issue トラッカー
                     </a>
-                    . Avoid posting private or sensitive information in a public issue.
+                    で受け付けています。公開 Issue には、非公開情報や機微な情報を投稿しないでください。
                 </p>
             </LegalSection>
         </LegalLayout>

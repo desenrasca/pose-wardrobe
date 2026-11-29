@@ -22,7 +22,7 @@ export function StudioResults({ results, onCopy, onRetry, onOpen, canRetry }: St
                         <button
                             type="button"
                             onClick={() => onOpen(result)}
-                            aria-label={`Open ${result.label} full size`}
+                            aria-label={`${result.label} を全画面で開く`}
                             className="overflow-hidden rounded-lg bg-muted"
                         >
                             <img src={result.image.dataUrl} alt={result.label} className="max-h-88 w-full object-contain" />
@@ -42,7 +42,7 @@ export function StudioResults({ results, onCopy, onRetry, onOpen, canRetry }: St
                             <Button
                                 variant="ghost"
                                 size="icon-xs"
-                                aria-label="Download image"
+                                aria-label="画像をダウンロード"
                                 nativeButton={false}
                                 render={<a href={result.image.dataUrl} download={`${result.label}.png`} />}
                             >
@@ -50,11 +50,11 @@ export function StudioResults({ results, onCopy, onRetry, onOpen, canRetry }: St
                             </Button>
                         ) : null}
                         {result.state === 'failed' && canRetry(result.id) ? (
-                            <Button variant="ghost" size="icon-xs" aria-label="Try again" onClick={() => onRetry(result)}>
+                            <Button variant="ghost" size="icon-xs" aria-label="再試行" onClick={() => onRetry(result)}>
                                 <RotateCcwIcon />
                             </Button>
                         ) : null}
-                        <Button variant="ghost" size="icon-xs" aria-label="Copy prompt" onClick={() => onCopy(result.prompt)}>
+                        <Button variant="ghost" size="icon-xs" aria-label="プロンプトをコピー" onClick={() => onCopy(result.prompt)}>
                             <CopyIcon />
                         </Button>
                     </figcaption>

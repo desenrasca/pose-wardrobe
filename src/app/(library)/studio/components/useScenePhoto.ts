@@ -15,7 +15,7 @@ export function useScenePhoto(onPhoto: (photo: string) => void) {
         try {
             onPhoto(await shrinkPhoto(file));
         } catch {
-            toast.error('That image could not be read.');
+            toast.error('その画像を読み込めませんでした。');
         }
 
         if (input.current) input.current.value = '';

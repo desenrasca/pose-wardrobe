@@ -15,7 +15,7 @@ export function BoardScreen({ board }: BoardScreenProps) {
       title={board}
       items={items}
       showsPoses={showsPoses}
-      emptyText={exists ? 'Use Add to board on any pose or costume to collect it here.' : 'This board does not exist in this browser.'}
+      emptyText={exists ? 'ポーズや衣装の「ボードに追加」からここに集められます。' : 'このブラウザには存在しないボードです。'}
     />
   );
 }

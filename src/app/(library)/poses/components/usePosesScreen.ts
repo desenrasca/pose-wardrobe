@@ -26,7 +26,8 @@ export function usePosesScreen() {
         if (group && written !== groupSlug(group)) write({ line: groupSlug(group) });
     }, [group, written, write]);
 
-    const title = group ? `${group.name}${cls ? ` · ${cls}` : ''}` : 'All poses';
+    const clsJa = cls ? (catalogue.poses.find((pose) => pose.cls === cls)?.clsJa ?? cls) : null;
+    const title = group ? `${group.key}${clsJa ? ` · ${clsJa}` : ''}` : 'すべてのポーズ';
 
     return { title, poses };
 }

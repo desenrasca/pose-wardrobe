@@ -51,7 +51,7 @@ export function useItemBrowser(items: LibraryItem[]) {
         setCompare((current) => {
             if (current.includes(uid)) return current.filter((entry) => entry !== uid);
             if (current.length >= 4) {
-                toast.info('Compare holds four items. Untick one first.');
+                toast.info('比較は4点までです。先に1点外してください。');
 
                 return current;
             }
@@ -100,6 +100,6 @@ export function useItemBrowser(items: LibraryItem[]) {
         setSort: (value: SortOrder) =>
             write({ sort: value === 'number' ? null : value, seed: value === 'shuffle' ? String(Math.floor(Math.random() * 1e9)) : null }),
         setAngle: (value: string) => write({ angle: value === ANGLES[0].jp ? null : angleSlug(value) }),
-        openCompare: () => (compare.length >= 2 ? setCompareOpen(true) : toast.info('Tick two to four items to compare them.'))
+        openCompare: () => (compare.length >= 2 ? setCompareOpen(true) : toast.info('比較するには2〜4点選んでください。'))
     };
 }

@@ -38,7 +38,7 @@ export function useCostumesScreen() {
         if (group && written !== groupSlug(group)) write({ cat: groupSlug(group) });
     }, [group, written, write]);
 
-    const title = [group?.name ?? (colour ? null : 'All costumes'), colour ? colourName(colour) : null].filter(Boolean).join(' · ');
+    const title = [group?.name ?? (colour ? null : 'すべての衣装'), colour ? colourName(colour) : null].filter(Boolean).join(' · ');
 
     const toggleWord = (word: string) => {
         const current = readList('words');

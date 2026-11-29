@@ -42,18 +42,18 @@ export function StudioScreen() {
         studio.services.length === 1
             ? serviceName(studio.services[0])
             : studio.services.length
-              ? `${studio.services.length} services`
-              : 'Choose a service';
+              ? `${studio.services.length} 件のサービス`
+              : 'サービスを選択';
 
     const footnote = studio.services.length
-        ? `${studio.imageCount} ${studio.imageCount === 1 ? 'image' : 'images'} per send with ${studio.services.map((service) => (service.preset === 'custom' ? serviceName(service) : `${serviceName(service)} (${service.model})`)).join(', ')}.`
-        : 'No image service set up in this browser. Sending uses the server key if one is set; Copy prompt works with any image tool.';
+        ? `送信ごとに ${studio.imageCount} 枚を生成します（${studio.services.map((service) => (service.preset === 'custom' ? serviceName(service) : `${serviceName(service)} (${service.model})`)).join(', ')}）。`
+        : 'このブラウザには画像サービスが設定されていません。送信時は、サーバーキーが設定されていればそれを使います。「プロンプトをコピー」はどの画像ツールでも使えます。';
 
     const starters = [
-        { kind: 'photos', label: 'Add model photos', detail: 'Up to three photos of the person to draw', icon: ImagePlusIcon },
-        { kind: 'scene', label: 'Add an environment', detail: 'A photo for the place, light and camera', icon: MountainIcon },
-        { kind: 'poses', label: 'Choose poses', detail: 'Up to six, each from five angles', icon: PersonStandingIcon },
-        { kind: 'costumes', label: 'Pick a costume', detail: 'Optional; otherwise their own clothes', icon: ShirtIcon }
+        { kind: 'photos', label: 'モデル写真を追加', detail: '描きたい人物の写真（最大3枚）', icon: ImagePlusIcon },
+        { kind: 'scene', label: '環境を追加', detail: '場所・光・カメラの参考になる写真', icon: MountainIcon },
+        { kind: 'poses', label: 'ポーズを選ぶ', detail: '最大6件、各5アングル', icon: PersonStandingIcon },
+        { kind: 'costumes', label: '衣装を選ぶ', detail: '任意。選ばなければそのままの服装', icon: ShirtIcon }
     ] as const;
 
     const start = (kind: (typeof starters)[number]['kind']) =>
@@ -98,7 +98,7 @@ export function StudioScreen() {
     return (
         <div className="flex min-h-0 flex-1">
             <aside className="hidden w-64 shrink-0 flex-col gap-2 border-r p-3 xl:flex">
-                <h2 className="px-1 text-xs font-medium text-muted-foreground">Chats</h2>
+                <h2 className="px-1 text-xs font-medium text-muted-foreground">チャット</h2>
                 {chatList}
             </aside>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -107,28 +107,28 @@ export function StudioScreen() {
                         variant="ghost"
                         size="icon-sm"
                         className="xl:hidden"
-                        aria-label="Chats"
+                        aria-label="チャット"
                         onClick={() => studio.setChatsOpen(true)}
                     >
                         <MessagesSquareIcon />
                     </Button>
-                    <h1 className="text-base font-semibold">Studio</h1>
+                    <h1 className="text-base font-semibold">スタジオ</h1>
                     {currentChat ? (
                         <span className="hidden min-w-0 truncate text-sm text-muted-foreground sm:inline">{currentChat.title}</span>
                     ) : null}
                     <div className="ml-auto flex shrink-0 gap-1">
                         <Button variant="ghost" size="sm" onClick={() => studio.setGalleryOpen(true)}>
                             <ImagesIcon />
-                            <span className="hidden sm:inline">Images</span>
+                            <span className="hidden sm:inline">画像</span>
                             {studio.gallery.length ? <span className="text-muted-foreground">{studio.gallery.length}</span> : null}
                         </Button>
                         {turns.length ? (
                             <Button variant="ghost" size="sm" onClick={studio.newChat}>
                                 <SquarePenIcon />
-                                New chat
+                                新しいチャット
                             </Button>
                         ) : null}
-                        <Button variant="ghost" size="icon-sm" aria-label="Image settings" onClick={() => studio.setSettingsOpen(true)}>
+                        <Button variant="ghost" size="icon-sm" aria-label="画像設定" onClick={() => studio.setSettingsOpen(true)}>
                             <SettingsIcon />
                         </Button>
                     </div>
@@ -159,9 +159,9 @@ export function StudioScreen() {
                     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                         <div className="mx-auto my-auto flex w-full max-w-3xl flex-col gap-6 py-8">
                             <div className="flex flex-col gap-1 text-center">
-                                <h2 className="text-2xl font-semibold tracking-tight">Who are we drawing today?</h2>
+                                <h2 className="text-2xl font-semibold tracking-tight">今日は誰を描きますか？</h2>
                                 <p className="text-sm text-muted-foreground">
-                                    Put your model into any pose and costume with an image model.
+                                    画像モデルで、モデルを好きなポーズと衣装で描けます。
                                 </p>
                             </div>
                             {composer}
@@ -217,7 +217,7 @@ export function StudioScreen() {
                 <Dialog open={studio.modelOpen} onOpenChange={studio.setModelOpen}>
                     <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
                         <DialogHeader>
-                            <DialogTitle>Model</DialogTitle>
+                            <DialogTitle>モデル</DialogTitle>
                         </DialogHeader>
                         <div className="[&>section]:border-0 [&>section]:p-0 [&>section>h2]:hidden">
                             <ModelPanel
@@ -272,7 +272,7 @@ export function StudioScreen() {
                 <Sheet open={studio.chatsOpen} onOpenChange={studio.setChatsOpen}>
                     <SheetContent side="left" className="w-72 gap-2 p-3">
                         <SheetHeader className="p-1">
-                            <SheetTitle>Chats</SheetTitle>
+                            <SheetTitle>チャット</SheetTitle>
                         </SheetHeader>
                         {chatList}
                     </SheetContent>

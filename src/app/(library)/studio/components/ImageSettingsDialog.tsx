@@ -30,11 +30,9 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>Image settings</DialogTitle>
+                    <DialogTitle>画像設定</DialogTitle>
                     <DialogDescription>
-                        Add one or more image services. Ticked services are all used, so each pose is generated once per service. Keys stay
-                        in this browser and are only sent with a generate request. Puter needs no key: you sign in with your own Puter
-                        account instead.
+                        画像サービスを1つ以上追加してください。チェックしたサービスはすべて使われ、各ポーズがサービスごとに1回生成されます。キーはこのブラウザに残り、生成リクエストのときにだけ送信されます。Puter はキー不要で、代わりに自分の Puter アカウントでサインインします。
                     </DialogDescription>
                 </DialogHeader>
                 <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
@@ -48,7 +46,7 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                                     <Checkbox
                                         checked={draft.selected.includes(service.id)}
                                         onCheckedChange={() => toggle(service.id)}
-                                        aria-label={`Use ${preset.label}`}
+                                        aria-label={`${preset.label} を使う`}
                                     />
                                     <Select
                                         value={service.preset}
@@ -68,7 +66,7 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                                     <Button
                                         variant="ghost"
                                         size="icon-sm"
-                                        aria-label={`Remove ${preset.label}`}
+                                        aria-label={`${preset.label} を削除`}
                                         onClick={() => remove(service.id)}
                                     >
                                         <Trash2Icon />
@@ -77,7 +75,7 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                                 {keyed ? (
                                     <div className="grid gap-1">
                                         <div className="flex items-center justify-between">
-                                            <Label htmlFor={`${service.id}-key`}>{preset.needsAccount ? 'API token' : 'API key'}</Label>
+                                            <Label htmlFor={`${service.id}-key`}>{preset.needsAccount ? 'APIトークン' : 'APIキー'}</Label>
                                             {preset.keyPage ? (
                                                 <a
                                                     href={preset.keyPage}
@@ -85,7 +83,7 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                                                     rel="noreferrer"
                                                     className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                                                 >
-                                                    {preset.needsAccount ? 'Create a token' : 'Get a key'}
+                                                    {preset.needsAccount ? 'トークンを作成' : 'キーを取得'}
                                                     <ExternalLinkIcon className="size-3" />
                                                 </a>
                                             ) : null}
@@ -110,18 +108,18 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                                     />
                                     {preset.needsAccount ? (
                                         <div className="grid gap-1">
-                                            <Label htmlFor={`${service.id}-account`}>Account ID</Label>
+                                            <Label htmlFor={`${service.id}-account`}>アカウントID</Label>
                                             <Input
                                                 id={`${service.id}-account`}
                                                 value={service.accountId ?? ''}
                                                 onChange={(event) => update(service.id, { accountId: event.target.value.trim() })}
-                                                placeholder="32 characters"
+                                                placeholder="32文字"
                                                 autoComplete="off"
                                             />
                                         </div>
                                     ) : keyed ? (
                                         <div className="grid gap-1">
-                                            <Label htmlFor={`${service.id}-url`}>Base URL</Label>
+                                            <Label htmlFor={`${service.id}-url`}>ベースURL</Label>
                                             <Input
                                                 id={`${service.id}-url`}
                                                 value={service.baseURL}
@@ -133,12 +131,12 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                                 </div>
                                 {preset.needsAccount ? (
                                     <p className="text-xs text-muted-foreground">
-                                        The account ID is on the Workers AI page of the Cloudflare dashboard. Use a token with Workers AI
-                                        permission. Usage is billed to that Cloudflare account, with a free daily allowance. Up to{' '}
-                                        {preset.maxReferences} reference images are sent, each shrunk to fit {preset.maxReferenceSide! + 1}{' '}
-                                        px.
+                                        アカウントIDは Cloudflare ダッシュボードの Workers AI ページにあります。Workers AI
+                                        権限のあるトークンを使ってください。利用料はその Cloudflare アカウントに請求され、1日分の無料枠があります。参照画像は最大{' '}
+                                        {preset.maxReferences} 枚まで送信され、それぞれ {preset.maxReferenceSide! + 1}{' '}
+                                        px 以内に縮小されます。
                                         {CLOUDFLARE_COSTS[service.model]
-                                            ? ` This model costs ${CLOUDFLARE_COSTS[service.model]} (10,000 Neurons, resetting at 00:00 UTC).`
+                                            ? ` このモデルの料金は ${CLOUDFLARE_COSTS[service.model]} です（10,000 Neurons あたり、00:00 UTC にリセット）。`
                                             : ''}
                                     </p>
                                 ) : null}
@@ -148,7 +146,7 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                     <DropdownMenu>
                         <DropdownMenuTrigger render={<Button variant="outline" className="self-start" />}>
                             <PlusIcon />
-                            Add a service
+                            サービスを追加
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-64">
                             {SERVICE_PRESETS.map((option) => (
@@ -168,7 +166,7 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                             onOpenChange(false);
                         }}
                     >
-                        Remove all services
+                        すべてのサービスを削除
                     </Button>
                     <Button
                         onClick={() => {
@@ -176,7 +174,7 @@ export function ImageSettingsDialog({ open, onOpenChange, settings, onSave, onCl
                             onOpenChange(false);
                         }}
                     >
-                        Save
+                        保存
                     </Button>
                 </DialogFooter>
             </DialogContent>

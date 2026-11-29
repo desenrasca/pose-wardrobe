@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'AI Library: pose, costume and 3D reference studio';
+export const alt = 'AI Library: ポーズ・衣装・3Dリファレンスのスタジオ';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -29,11 +29,11 @@ export default function OpenGraphImage() {
             <div style={{ width: 48, height: 48, borderRadius: 14, background: '#f28a62', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#171717', fontSize: 28, fontWeight: 700 }}>A</div>
             <span style={{ fontSize: 22, letterSpacing: 2.5, color: '#c7c1b8', textTransform: 'uppercase' }}>AI Library</span>
           </div>
-          <div style={{ fontSize: 68, lineHeight: 1.04, fontWeight: 700, letterSpacing: -3 }}>References for</div>
-          <div style={{ fontSize: 68, lineHeight: 1.04, fontWeight: 700, letterSpacing: -3, color: '#f28a62' }}>better imagery.</div>
-          <div style={{ marginTop: 28, fontSize: 24, lineHeight: 1.5, color: '#c7c1b8' }}>Poses · costumes · a rigged 3D mannequin</div>
+          <div style={{ fontSize: 68, lineHeight: 1.04, fontWeight: 700, letterSpacing: -3 }}>より良い1枚のための</div>
+          <div style={{ fontSize: 68, lineHeight: 1.04, fontWeight: 700, letterSpacing: -3, color: '#f28a62' }}>リファレンス。</div>
+          <div style={{ marginTop: 28, fontSize: 24, lineHeight: 1.5, color: '#c7c1b8' }}>ポーズ · 衣装 · リグ付き3Dマネキン</div>
           <div style={{ marginTop: 48, display: 'flex', gap: 12 }}>
-            {['288 poses', '1,407 costumes', '3D pose rig'].map((label) => (
+            {['ポーズ288点', '衣装1,407点', '3Dポーズリグ'].map((label) => (
               <div key={label} style={{ border: '1px solid #49443f', borderRadius: 99, padding: '10px 17px', fontSize: 16, color: '#ddd5ca' }}>{label}</div>
             ))}
           </div>

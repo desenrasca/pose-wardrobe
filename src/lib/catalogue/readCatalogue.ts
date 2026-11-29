@@ -1,9 +1,7 @@
+import { loadDataText } from '@/lib/catalogue/dataText';
 import { readPostures } from '@/lib/catalogue/readPostures';
 import type { Catalogue } from '@/lib/catalogue/types';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 
-const CATALOGUE_FILE = path.join(process.cwd(), 'data', 'catalogue.json');
 
 function withMediaBase(catalogue: Catalogue, base: string): Catalogue {
     if (!base) return catalogue;
@@ -27,15 +25,22 @@ function withMediaBase(catalogue: Catalogue, base: string): Catalogue {
     };
 }
 
-export async function readCatalogue(): Promise<Catalogue> {
-    'use cache';
+let cachedCatalogue: Catalogue | null = null;
 
-    const catalogue = JSON.parse(await readFile(CATALOGUE_FILE, 'utf8')) as Catalogue;
+export async function readCatalogue(): Promise<Catalogue> {
+    // The catalogue is immutable at runtime; memoize it in module scope
+    // (Cache Components are disabled for the Cloudflare deployment).
+    if (cachedCatalogue) return cachedCatalogue;
+
+    const catalogue = JSON.parse(await loadDataText('catalogue.json')) as Catalogue;
     const postures = await readPostures(catalogue.poses);
     const described = {
         ...catalogue,
-        poses: catalogue.poses.map((pose) => (postures.has(pose.code) ? { ...pose, posture: postures.get(pose.code) } : pose))
+        poses: catalogue.poses.map((pose) =>
+            postures.has(pose.code) ? { ...pose, posture: postures.get(pose.code)?.en, postureJa: postures.get(pose.code)?.ja } : pose
+        )
     };
 
-    return withMediaBase(described, (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? '').replace(/\/$/, ''));
+    cachedCatalogue = withMediaBase(described, (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? '').replace(/\/$/, ''));
+    return cachedCatalogue;
 }

@@ -23,7 +23,7 @@ export function LibraryShell({ children }: LibraryShellProps) {
             </aside>
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetContent side="left" className="w-72 bg-sidebar p-0">
-                    <SheetTitle className="sr-only">Library</SheetTitle>
+                    <SheetTitle className="sr-only">ライブラリ</SheetTitle>
                     <Suspense>
                         <LibrarySidebar onNavigate={() => setMenuOpen(false)} />
                     </Suspense>
@@ -31,7 +31,7 @@ export function LibraryShell({ children }: LibraryShellProps) {
             </Sheet>
             <main className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-center gap-2 border-b px-3 py-2 md:hidden">
-                    <Button variant="ghost" size="icon" aria-label="Open library menu" onClick={() => setMenuOpen(true)}>
+                    <Button variant="ghost" size="icon" aria-label="ライブラリメニューを開く" onClick={() => setMenuOpen(true)}>
                         <MenuIcon />
                     </Button>
                     <span className="text-sm font-medium">AI Library</span>

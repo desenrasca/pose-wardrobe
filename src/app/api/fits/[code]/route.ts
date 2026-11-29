@@ -7,7 +7,7 @@ export async function GET(_request: Request, context: RouteContext<'/api/fits/[c
     const catalogue = await readCatalogue();
 
     const pose = catalogue.poses.find((entry) => entry.code === code);
-    if (!pose) return Response.json({ error: 'Unknown pose' }, { status: 404 });
+    if (!pose) return Response.json({ error: '不明なポーズです' }, { status: 404 });
 
     await ensureFitData();
 

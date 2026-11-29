@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ANGLES } from '@/lib/catalogue/angles';
-import type { Costume } from '@/lib/catalogue/types';
+import { poseName, type Costume } from '@/lib/catalogue/types';
 import type { AspectRatio, LayoutMode, StudioSelection } from '@/lib/studio/types';
 import { cn } from '@/lib/utils';
 import {
@@ -70,46 +70,46 @@ export function Composer(props: ComposerProps) {
                 <div className="flex gap-2 overflow-x-auto px-1 pt-1 pb-0.5">
                     {photos.map((photo, index) => (
                         <div key={photo.slice(-40)} className="relative shrink-0">
-                            <button type="button" onClick={props.onOpenModel} aria-label={`Model photo ${index + 1}`}>
+                            <button type="button" onClick={props.onOpenModel} aria-label={`モデルの写真 ${index + 1}`}>
                                 <img src={photo} alt="" className="h-20 w-15 rounded-xl border object-cover" />
                             </button>
                             <RemoveButton
-                                label="Remove photo"
+                                label="写真を削除"
                                 onClick={() => onChange({ modelPhotos: photos.filter((_, other) => other !== index) })}
                             />
                         </div>
                     ))}
                     {selection.scenePhoto ? (
                         <div className="relative shrink-0">
-                            <button type="button" onClick={props.onAddScene} aria-label="Change environment photo">
+                            <button type="button" onClick={props.onAddScene} aria-label="環境写真を変更">
                                 <img src={selection.scenePhoto} alt="" className="h-20 w-15 rounded-xl border object-cover" />
                                 <span className="absolute inset-x-1 bottom-1 truncate rounded bg-black/60 px-1 text-[9px] text-white">
-                                    Scene
+                                    環境
                                 </span>
                             </button>
-                            <RemoveButton label="Remove environment photo" onClick={() => onChange({ scenePhoto: null })} />
+                            <RemoveButton label="環境写真を削除" onClick={() => onChange({ scenePhoto: null })} />
                         </div>
                     ) : null}
                     {poses.map(({ pose, angle, image }) => (
                         <div key={pose.uid} className="relative shrink-0">
                             <Popover>
-                                <PopoverTrigger render={<button type="button" aria-label={`${pose.code} view angle`} />}>
+                                <PopoverTrigger render={<button type="button" aria-label={`${pose.code} のアングル`} />}>
                                     <img
                                         src={image ?? (pose.images[angle] ?? Object.values(pose.images)[0]).thumb}
                                         alt=""
                                         className="h-20 w-15 rounded-xl border bg-white object-contain"
                                     />
                                     <span className="absolute inset-x-1 bottom-1 truncate rounded bg-black/60 px-1 text-[9px] text-white">
-                                        {image ? '3D' : ANGLES.find((entry) => entry.jp === angle)?.en}
+                                        {image ? '3D' : ANGLES.find((entry) => entry.jp === angle)?.jp}
                                     </span>
                                 </PopoverTrigger>
                                 <PopoverContent side="top" align="start" className="w-64">
                                     <div className="min-w-0">
                                         <p className="text-xs text-muted-foreground">{pose.code}</p>
-                                        <p className="line-clamp-2 text-sm">{pose.name}</p>
+                                        <p className="line-clamp-2 text-sm">{poseName(pose)}</p>
                                         {image ? (
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                Rendered from the 3D rig, with a depth map. Pick an angle to use the drawing instead.
+                                                3Dリグからレンダリングした画像（深度マップ付き）です。アングルを選ぶと線画に切り替わります。
                                             </p>
                                         ) : null}
                                     </div>
@@ -126,21 +126,21 @@ export function Composer(props: ComposerProps) {
                                                         : 'text-muted-foreground hover:bg-accent'
                                                 )}
                                             >
-                                                {entry.en}
+                                                {entry.jp}
                                             </button>
                                         ))}
                                     </div>
                                 </PopoverContent>
                             </Popover>
-                            <RemoveButton label={`Remove ${pose.code}`} onClick={() => props.onRemovePose(pose.uid)} />
+                            <RemoveButton label={`${pose.code} を削除`} onClick={() => props.onRemovePose(pose.uid)} />
                         </div>
                     ))}
                     {costume ? (
                         <div className="relative shrink-0">
-                            <button type="button" onClick={props.onPickCostume} aria-label={`Change costume ${costume.id}`}>
+                            <button type="button" onClick={props.onPickCostume} aria-label={`衣装 ${costume.id} を変更`}>
                                 <img src={costume.thumb} alt="" className="h-20 w-15 rounded-xl border bg-white object-contain" />
                             </button>
-                            <RemoveButton label="Remove costume" onClick={props.onRemoveCostume} />
+                            <RemoveButton label="衣装を削除" onClick={props.onRemoveCostume} />
                         </div>
                     ) : null}
                 </div>
@@ -155,42 +155,42 @@ export function Composer(props: ComposerProps) {
                     if (!running && canGenerate) props.onSend();
                 }}
                 rows={1}
-                placeholder={poses.length ? 'Describe the scene, mood or anything to change' : 'Describe the image you want to make'}
-                aria-label="Scene and direction"
+                placeholder={poses.length ? 'シーンや雰囲気、変更したい点を書いてください' : '作りたい画像を説明してください'}
+                aria-label="シーンと指示"
                 className="field-sizing-content max-h-48 min-h-11 w-full resize-none bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
             />
             <div className="flex items-center gap-1">
                 <DropdownMenu>
                     <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon" className="rounded-full" aria-label="Add references" />}
+                        render={<Button variant="ghost" size="icon" className="rounded-full" aria-label="参照を追加" />}
                     >
                         <PlusIcon />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent side="top" align="start" className="w-56">
                         <DropdownMenuItem onClick={props.onAddPhotos} disabled={photos.length >= 3}>
                             <ImagePlusIcon />
-                            Add model photo
+                            モデル写真を追加
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={props.onAddScene}>
                             <MountainIcon />
-                            {selection.scenePhoto ? 'Change environment photo' : 'Add environment photo'}
+                            {selection.scenePhoto ? '環境写真を変更' : '環境写真を追加'}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={props.onPickPoses} disabled={poses.length >= 6}>
                             <PersonStandingIcon />
-                            Add pose
+                            ポーズを追加
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={props.onPickCostume}>
                             <ShirtIcon />
-                            {costume ? 'Change costume' : 'Pick costume'}
+                            {costume ? '衣装を変更' : '衣装を選ぶ'}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={props.onOpenModel}>
                             <UserRoundIcon />
-                            Describe the model
+                            モデルを説明
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={props.onCopyPrompt}>
                             <CopyIcon />
-                            Copy prompt
+                            プロンプトをコピー
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -199,12 +199,12 @@ export function Composer(props: ComposerProps) {
                         <SlidersHorizontalIcon />
                         {selection.aspectRatio}
                         {poses.length > 1 ? (
-                            <span className="hidden sm:inline">· {selection.mode === 'sheet' ? 'One sheet' : 'One each'}</span>
+                            <span className="hidden sm:inline">· {selection.mode === 'sheet' ? '1枚のシート' : '各ポーズ1枚'}</span>
                         ) : null}
                     </DropdownMenuTrigger>
                     <DropdownMenuContent side="top" align="start" className="w-52">
                         <DropdownMenuGroup>
-                            <DropdownMenuLabel>Aspect ratio</DropdownMenuLabel>
+                            <DropdownMenuLabel>アスペクト比</DropdownMenuLabel>
                             <DropdownMenuRadioGroup
                                 value={selection.aspectRatio}
                                 onValueChange={(value) => onChange({ aspectRatio: value as AspectRatio })}
@@ -218,19 +218,19 @@ export function Composer(props: ComposerProps) {
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
-                            <DropdownMenuLabel>With several poses</DropdownMenuLabel>
+                            <DropdownMenuLabel>ポーズが複数のとき</DropdownMenuLabel>
                             <DropdownMenuRadioGroup
                                 value={selection.mode}
                                 onValueChange={(value) => onChange({ mode: value as LayoutMode })}
                             >
-                                <DropdownMenuRadioItem value="each">One image each</DropdownMenuRadioItem>
-                                <DropdownMenuRadioItem value="sheet">One sheet</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="each">ポーズごとに1枚</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="sheet">1枚のシートにまとめる</DropdownMenuRadioItem>
                             </DropdownMenuRadioGroup>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={props.onEditNegative}>
                             <BanIcon />
-                            Negative prompt…
+                            ネガティブプロンプト…
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -243,14 +243,14 @@ export function Composer(props: ComposerProps) {
                     <span className="truncate">{props.serviceLabel}</span>
                 </Button>
                 {running ? (
-                    <Button size="icon" className="shrink-0 rounded-full" aria-label="Stop" onClick={props.onStop}>
+                    <Button size="icon" className="shrink-0 rounded-full" aria-label="停止" onClick={props.onStop}>
                         <SquareIcon className="fill-current" />
                     </Button>
                 ) : (
                     <Button
                         size="icon"
                         className="shrink-0 rounded-full"
-                        aria-label={`Generate ${props.imageCount} ${props.imageCount === 1 ? 'image' : 'images'}`}
+                        aria-label={`${props.imageCount} 枚を生成`}
                         disabled={!canGenerate}
                         onClick={props.onSend}
                     >

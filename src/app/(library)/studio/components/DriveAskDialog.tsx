@@ -15,22 +15,20 @@ export function DriveAskDialog({ open, onAccept, onLater, onNever }: DriveAskDia
         <Dialog open={open} onOpenChange={(next) => !next && onLater()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Save your images to Google Drive?</DialogTitle>
+                    <DialogTitle>画像を Google Drive に保存しますか？</DialogTitle>
                     <DialogDescription>
-                        Each new image is uploaded to an AI Library folder in your Google Drive as soon as it is made. Google asks you to
-                        allow access first. The site can only see the files it creates there, nothing else in your Drive. You can turn this
-                        off any time in Image settings.
+                        新しい画像は、作成されるとすぐにあなたの Google Drive の AI Library フォルダにアップロードされます。まず Google にアクセス許可を求められます。サイトが見られるのは、そこで作成したファイルだけです。画像設定でいつでもオフにできます。
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="gap-2 sm:justify-between">
                     <Button variant="ghost" onClick={onNever}>
-                        Don’t ask again
+                        今後表示しない
                     </Button>
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={onLater}>
-                            Not now
+                            あとで
                         </Button>
-                        <Button onClick={onAccept}>Connect Google Drive</Button>
+                        <Button onClick={onAccept}>Google Drive に接続</Button>
                     </div>
                 </DialogFooter>
             </DialogContent>

@@ -71,7 +71,7 @@ function summariseChats(turns: SavedTurn[]): ChatSummary[] {
         } else {
             chats.set(turn.chatId, {
                 id: turn.chatId,
-                title: turn.message || turn.attachments.map((attachment) => attachment.label.split(' · ')[0]).join(', ') || 'Untitled chat',
+                title: turn.message || turn.attachments.map((attachment) => attachment.label.split(' · ')[0]).join(', ') || '無題のチャット',
                 updatedAt: turn.createdAt,
                 images,
                 running
@@ -107,7 +107,7 @@ async function requestServer(body: RequestBody, signal: AbortSignal): Promise<Ge
     });
     const payload = (await response.json()) as GeneratedImage & { error?: string };
 
-    if (!response.ok) throw new Error(payload.error ?? `The request failed (${response.status}).`);
+    if (!response.ok) throw new Error(payload.error ?? `リクエストに失敗しました（${response.status}）。`);
 
     return payload;
 }
@@ -207,16 +207,16 @@ export function useStudioScreen() {
 
         const dropped = [
             selection.modelPhotos.length > photos.length
-                ? `${selection.modelPhotos.length - photos.length} model photo${selection.modelPhotos.length - photos.length > 1 ? 's' : ''}`
+                ? `モデル写真 ${selection.modelPhotos.length - photos.length} 枚`
                 : null,
-            costume && !withCostume ? 'the outfit' : null,
-            kept.some((entry, index) => entry.depth && !depths[index]) ? 'depth maps' : null,
-            selection.scenePhoto && !withScene ? 'the environment photo' : null,
-            group.length > kept.length ? `${group.length - kept.length} pose${group.length - kept.length > 1 ? 's' : ''}` : null
+            costume && !withCostume ? '衣装' : null,
+            kept.some((entry, index) => entry.depth && !depths[index]) ? '深度マップ' : null,
+            selection.scenePhoto && !withScene ? '環境写真' : null,
+            group.length > kept.length ? `ポーズ ${group.length - kept.length} 件` : null
         ].filter((entry): entry is string => !!entry);
 
         return {
-            label: kept.map((entry) => entry.pose.code).join(' + ') || 'Studio image',
+            label: kept.map((entry) => entry.pose.code).join(' + ') || 'スタジオ画像',
             modelPhotos: photos,
             scenePhoto: withScene ? selection.scenePhoto : null,
             costumeImage: withCostume && costume ? costume.mid : null,
@@ -275,7 +275,7 @@ export function useStudioScreen() {
         try {
             if (!drive.connected) await drive.connect();
             await uploadResults(results);
-            toast.success(results.length === 1 ? 'Saved to Google Drive.' : `${results.length} images saved to Google Drive.`);
+            toast.success(results.length === 1 ? 'Google Drive に保存しました。' : `${results.length} 枚の画像を Google Drive に保存しました。`);
         } catch (error) {
             toast.error((error as Error).message);
         }
@@ -294,9 +294,9 @@ export function useStudioScreen() {
             return;
         }
 
-        updateResult(result.id, { driveError: 'Not saved to Drive yet: Google Drive needs connecting again.' });
-        toast.info('Google Drive needs connecting again to keep saving images.', {
-            action: { label: 'Connect', onClick: () => void saveToDrive(unsavedResults()) }
+        updateResult(result.id, { driveError: 'まだ Drive に保存されていません：Google Drive の再接続が必要です。' });
+        toast.info('画像の保存を続けるには Google Drive の再接続が必要です。', {
+            action: { label: '接続', onClick: () => void saveToDrive(unsavedResults()) }
         });
     };
 
@@ -317,7 +317,7 @@ export function useStudioScreen() {
             settle(result.id, { state: 'done', image, error: undefined });
             afterImage({ ...result, state: 'done', image });
         } catch (error) {
-            settle(result.id, { state: 'failed', error: (error as Error).name === 'AbortError' ? 'Stopped.' : (error as Error).message });
+            settle(result.id, { state: 'failed', error: (error as Error).name === 'AbortError' ? '停止しました。' : (error as Error).message });
         } finally {
             controllers.current.delete(result.id);
             setRunning((count) => count - 1);
@@ -326,7 +326,7 @@ export function useStudioScreen() {
 
     const send = async () => {
         if (!selection.extraPrompt.trim() || (!selection.modelPhotos.length && !selection.scenePhoto && !poses.length && !costume)) {
-            toast.info('Add a reference image and describe the image you want to make.');
+            toast.info('参照画像を追加して、作りたい画像を説明してください。');
             return;
         }
 
@@ -352,7 +352,7 @@ export function useStudioScreen() {
                     prompt: withNegative(job.prompt),
                     state: 'waiting',
                     note: job.dropped.length
-                        ? `${preset?.label ?? 'This service'} takes ${preset?.maxReferences} reference images, so ${job.dropped.length > 1 ? `${job.dropped.slice(0, -1).join(', ')} and ${job.dropped.at(-1)}` : job.dropped[0]} ${job.dropped.length > 1 ? 'were' : 'was'} left out.`
+                        ? `${preset?.label ?? 'このサービス'} は参照画像を最大 ${preset?.maxReferences} 枚まで受け取るため、${job.dropped.join('、')} は除外されました。`
                         : undefined,
                     body: {
                         protocol: service ? preset?.protocol : undefined,
@@ -377,7 +377,7 @@ export function useStudioScreen() {
         try {
             results = await prepared;
         } catch (error) {
-            toast.error(`The references could not be prepared: ${(error as Error).message}`);
+            toast.error(`参照画像を準備できませんでした: ${(error as Error).message}`);
             return;
         }
 
@@ -397,21 +397,21 @@ export function useStudioScreen() {
                 ...poses.map(({ pose, angle, image }) => ({
                     key: pose.uid,
                     thumb: image ?? (pose.images[angle] ?? Object.values(pose.images)[0]).thumb,
-                    label: `${pose.code} · ${image ? '3D' : angleName(angle)}`
+                    label: `${pose.code} · ${image ? '3D' : angle}`
                 })),
                 ...poses.flatMap(({ pose, depth }) =>
-                    depth ? [{ key: `${pose.uid}-depth`, thumb: depth, label: `${pose.code} · depth` }] : []
+                    depth ? [{ key: `${pose.uid}-depth`, thumb: depth, label: `${pose.code} · 深度マップ` }] : []
                 ),
                 ...(costume ? [{ key: costume.uid, thumb: costume.thumb, label: costume.id }] : [])
             ],
-            details: [selection.aspectRatio, poses.length > 1 ? (selection.mode === 'sheet' ? 'one sheet' : 'one image each') : null]
+            details: [selection.aspectRatio, poses.length > 1 ? (selection.mode === 'sheet' ? '1枚のシート' : 'ポーズごとに1枚') : null]
                 .filter(Boolean)
                 .join(' · '),
             services: services.length
                 ? services.map(serviceName).join(', ')
                 : server
-                  ? `the server key (${presetFor(server.preset).label})`
-                  : 'the server key',
+                  ? `サーバーキー（${presetFor(server.preset).label}）`
+                  : 'サーバーキー',
             results: saved
         };
 
@@ -430,8 +430,8 @@ export function useStudioScreen() {
     const stopAll = () => controllers.current.forEach((controller) => controller.abort());
 
     const copyPrompt = async (prompt: string) => {
-        if (await copyText(prompt)) toast.success('Prompt copied.');
-        else toast.error('The browser blocked copying.');
+        if (await copyText(prompt)) toast.success('プロンプトをコピーしました。');
+        else toast.error('ブラウザにコピーをブロックされました。');
     };
 
     const copyDraft = () => {
@@ -457,7 +457,7 @@ export function useStudioScreen() {
             .filter((turn) => turn.chatId === chatId)
             .forEach((turn) => turn.results.forEach((result) => controllers.current.get(result.id)?.abort()));
         await deleteChat(chatId);
-        toast.success('Chat deleted.');
+        toast.success('チャットを削除しました。');
     };
 
     const removeImage = (resultId: string) => {
@@ -469,7 +469,7 @@ export function useStudioScreen() {
         stopAll();
         await clearHistory();
         bodies.current.clear();
-        toast.success('All generated images deleted.');
+        toast.success('生成した画像をすべて削除しました。');
     };
 
     return {

@@ -1,3 +1,5 @@
+import { wordJa } from '@/lib/catalogue/wordsJa';
+
 export const COLOURS: Record<string, string> = {
     black: '#1C1C1E',
     white: '#FFFFFF',
@@ -34,6 +36,25 @@ export const FACET_GROUPS: Record<string, string[]> = {
     Accessory: 'bag tote necklace choker belt hat beret beanie headband gloves sunglasses scarf muffler'.split(' ')
 };
 
+/** Japanese display labels for the facet group names. Group keys stay English (UI state). */
+export const FACET_GROUP_LABELS: Record<string, string> = {
+    Garment: 'アイテム',
+    Length: '丈',
+    Footwear: 'フットウェア',
+    Fabric: '素材',
+    Accessory: 'アクセサリー'
+};
+
+export function facetGroupLabel(group: string): string {
+    return FACET_GROUP_LABELS[group] ?? group;
+}
+
+/** Japanese display label for a colour word. The word itself stays the filter value. */
 export function colourName(word: string): string {
-    return word.charAt(0).toUpperCase() + word.slice(1);
+    return wordJa(word);
+}
+
+/** Japanese display label for any costume keyword. The word itself stays the filter value. */
+export function wordLabel(word: string): string {
+    return wordJa(word);
 }

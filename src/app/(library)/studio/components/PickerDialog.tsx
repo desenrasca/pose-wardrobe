@@ -24,18 +24,18 @@ export function PickerDialog({ kind, onOpenChange, selectedPoses, selectedCostum
         <Dialog open={!!kind} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-[88dvh] flex-col sm:max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle>{kind === 'poses' ? 'Add a pose' : 'Pick a costume'}</DialogTitle>
+                    <DialogTitle>{kind === 'poses' ? 'ポーズを追加' : '衣装を選ぶ'}</DialogTitle>
                 </DialogHeader>
                 <Input
                     autoFocus
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder={kind === 'poses' ? 'Search name or ID' : 'Search words or ID'}
-                    aria-label="Search"
+                    placeholder={kind === 'poses' ? '名前やIDで検索' : 'キーワードやIDで検索'}
+                    aria-label="検索"
                 />
                 <div className="flex flex-wrap gap-1.5">
                     <Button variant={group === null ? 'default' : 'outline'} size="xs" onClick={() => chooseGroup(null)}>
-                        All
+                        すべて
                     </Button>
                     {groups.map((entry) => (
                         <Button
@@ -77,20 +77,20 @@ export function PickerDialog({ kind, onOpenChange, selectedPoses, selectedCostum
                     {more ? (
                         <div ref={setSentinel} className="col-span-full flex justify-center py-2">
                             <Button variant="outline" size="sm" onClick={loadMore}>
-                                Load more
+                                もっと読み込む
                             </Button>
                         </div>
                     ) : null}
                     {items.length ? null : (
                         <p className="col-span-full py-8 text-center text-sm text-muted-foreground">
-                            Nothing matches. Try another group or search.
+                            一致するものがありません。別のグループや検索を試してください。
                         </p>
                     )}
                 </div>
                 <p className="text-center text-xs text-muted-foreground">
                     {more
-                        ? `Showing ${items.length} of ${total} · scroll for more`
-                        : `${total} ${kind === 'poses' ? (total === 1 ? 'pose' : 'poses') : total === 1 ? 'costume' : 'costumes'}`}
+                        ? `${total} 件中 ${items.length} 件を表示 · スクロールで続き`
+                        : `${total} 件の${kind === 'poses' ? 'ポーズ' : '衣装'}`}
                 </p>
             </DialogContent>
         </Dialog>

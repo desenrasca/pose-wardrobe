@@ -13,7 +13,7 @@ export function usePoseFromImageScreen() {
 
             RigViewer.fromImage();
         } catch (error) {
-            toast.error(`The 3D viewer could not load: ${(error as Error).message}`);
+            toast.error(`3Dビューアを読み込めませんでした: ${(error as Error).message}`);
         } finally {
             setOpening(false);
         }

@@ -11,6 +11,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 
+import wordsJa from '../../../data/words-ja.json';
+
+const WORDS_JA = wordsJa as Record<string, string>;
+
 export interface SidebarLink {
     href: string;
     label: string;
@@ -67,41 +71,40 @@ export function useLibrarySidebar() {
         const onPoses = pathname === '/poses';
         const onCostumes = pathname === '/costumes';
         const poseLinks: SidebarLink[] = [
-            { href: '/poses', label: 'All poses', count: visiblePoses.length, icon: 'pose', active: onPoses && !line }
+            { href: '/poses', label: 'すべてのポーズ', count: visiblePoses.length, icon: 'pose', active: onPoses && !line }
         ];
 
         for (const group of catalogue.lines.filter((entry) => state.showAdult || !ADULT_POSE_LINES.has(entry.key))) {
             poseLinks.push({
                 href: `/poses?line=${groupSlug(group)}`,
-                label: group.name,
+                label: group.key,
                 count: poseCounts[group.key],
                 depth: 1,
                 active: onPoses && line === group.key && !cls
             });
             if (onPoses && line === group.key) {
-                const classes = countBy(
-                    catalogue.poses.filter((pose) => pose.line === group.key),
-                    (pose) => pose.cls
-                );
+                const linePoses = catalogue.poses.filter((pose) => pose.line === group.key);
+                const classes = countBy(linePoses, (pose) => pose.cls);
+                const classLabels = new Map(linePoses.map((pose) => [pose.cls, pose.jcls]));
 
                 for (const [name, count] of Object.entries(classes))
                     poseLinks.push({
                         href: `/poses?line=${groupSlug(group)}&cls=${encodeURIComponent(name)}`,
-                        label: name,
+                        label: classLabels.get(name) ?? name,
                         count,
                         depth: 2,
                         active: cls === name
                     });
             }
         }
-        poseLinks.push({ href: '/my-poses', label: 'My poses', count: myPoses.length, icon: 'mine', active: pathname === '/my-poses' });
-        poseLinks.push({ href: '/pose-from-image', label: 'Pose from your image', icon: 'image', active: pathname === '/pose-from-image' });
-        poseLinks.push({ href: '/studio', label: 'Studio', icon: 'studio', active: pathname === '/studio' });
+        poseLinks.push({ href: '/my-poses', label: 'マイ・ポーズ', count: myPoses.length, icon: 'mine', active: pathname === '/my-poses' });
+        poseLinks.push({ href: '/pose-from-image', label: '画像からポーズを作成', icon: 'image', active: pathname === '/pose-from-image' });
+        poseLinks.push({ href: '/studio', label: 'スタジオ', icon: 'studio', active: pathname === '/studio' });
 
         const costumeLinks: SidebarLink[] = [
             {
                 href: '/costumes',
-                label: 'All costumes',
+                label: 'すべての衣装',
                 count: visibleCostumes.length,
                 icon: 'costume',
                 active: onCostumes && !cat && !colour
@@ -111,7 +114,7 @@ export function useLibrarySidebar() {
         for (const group of catalogue.categories.filter((entry) => state.showAdult || !ADULT_COSTUME_CATEGORIES.has(entry.key)))
             costumeLinks.push({
                 href: `/costumes?cat=${groupSlug(group)}`,
-                label: group.name,
+                label: group.key,
                 count: costumeCounts[group.key],
                 depth: 1,
                 active: onCostumes && cat === group.key
@@ -121,7 +124,7 @@ export function useLibrarySidebar() {
             .filter(([word]) => colourCounts[word])
             .map(([word, swatch]) => ({
                 href: `/costumes?colour=${word}`,
-                label: colourName(word),
+                label: WORDS_JA[word] ?? colourName(word),
                 count: colourCounts[word],
                 swatch,
                 active: onCostumes && colour === word
@@ -130,21 +133,21 @@ export function useLibrarySidebar() {
         const collectionLinks: SidebarLink[] = [
             {
                 href: '/collections/favourites',
-                label: 'Favourites',
+                label: 'お気に入り',
                 count: state.favourites.length,
                 icon: 'star',
                 active: pathname === '/collections/favourites'
             },
             {
                 href: '/collections/recent',
-                label: 'Recently viewed',
+                label: '最近見たもの',
                 count: state.recent.length,
                 icon: 'clock',
                 active: pathname === '/collections/recent'
             },
             {
                 href: '/collections/rigged',
-                label: 'Rigs saved',
+                label: '保存済みリグ',
                 count: Object.keys(state.rigs).length,
                 icon: 'rig',
                 active: pathname === '/collections/rigged'
@@ -160,14 +163,14 @@ export function useLibrarySidebar() {
         }));
 
         return [
-            { title: 'Poses', links: poseLinks },
-            { title: 'Costumes', links: costumeLinks },
-            { title: 'Colours', links: colourLinks },
-            { title: 'Collections', links: collectionLinks },
+            { title: 'ポーズ', links: poseLinks },
+            { title: '衣装', links: costumeLinks },
+            { title: '色', links: colourLinks },
+            { title: 'コレクション', links: collectionLinks },
             {
-                title: 'Boards',
+                title: 'ボード',
                 links: boardLinks,
-                empty: boardLinks.length ? undefined : 'Collect poses and costumes for one character in a board.'
+                empty: boardLinks.length ? undefined : 'ボードに1キャラクター分のポーズと衣装を集められます。'
             }
         ];
     }, [catalogue, state, pathname, line, cls, cat, colour, myPoses.length]);
@@ -198,9 +201,9 @@ export function useLibrarySidebar() {
                 if (!isLibraryExport(parsed)) throw new Error('not an export');
 
                 update((current) => mergeLibraryExport(current, parsed, new Set(itemByUid.keys())));
-                toast.success('Library imported.');
+                toast.success('ライブラリをインポートしました。');
             } catch {
-                toast.error('That file is not an export from this library.');
+                toast.error('このライブラリからエクスポートしたファイルではありません。');
             }
         };
         input.click();

@@ -17,11 +17,11 @@ export function ModelField({ id, models, value, onChange }: ModelFieldProps) {
 
     return (
         <div className="grid gap-1">
-            <Label htmlFor={custom ? `${id}-custom` : id}>Model</Label>
+            <Label htmlFor={custom ? `${id}-custom` : id}>モデル</Label>
             {models.length ? (
                 <Select value={custom ? CUSTOM_MODEL : value} onValueChange={choose}>
                     <SelectTrigger id={id} size="sm" className="w-full min-w-0">
-                        <SelectValue>{custom ? 'Custom model…' : value}</SelectValue>
+                        <SelectValue>{custom ? 'カスタムモデル…' : value}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         {models.map((model) => (
@@ -29,7 +29,7 @@ export function ModelField({ id, models, value, onChange }: ModelFieldProps) {
                                 {model}
                             </SelectItem>
                         ))}
-                        <SelectItem value={CUSTOM_MODEL}>Custom model…</SelectItem>
+                        <SelectItem value={CUSTOM_MODEL}>カスタムモデル…</SelectItem>
                     </SelectContent>
                 </Select>
             ) : null}
@@ -38,7 +38,7 @@ export function ModelField({ id, models, value, onChange }: ModelFieldProps) {
                     id={`${id}-custom`}
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
-                    placeholder="model ID, exactly as the service writes it"
+                    placeholder="モデルID（サービスが表記する通りに正確に）"
                     autoComplete="off"
                 />
             ) : null}

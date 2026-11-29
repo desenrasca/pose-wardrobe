@@ -14,7 +14,7 @@ export function useBoardMenu(uid: string) {
         const holds = state.boards[name]?.includes(uid);
 
         toggleBoardItem(name, uid);
-        toast.success(holds ? `Removed from ${name}.` : `Added to ${name}.`);
+        toast.success(holds ? `${name}から削除しました。` : `${name}に追加しました。`);
     };
 
     const createAndAdd = (name: string) => {
@@ -22,7 +22,7 @@ export function useBoardMenu(uid: string) {
 
         toggleBoardItem(name.trim(), uid);
         setDialogOpen(false);
-        toast.success(`Board “${name.trim()}” created.`);
+        toast.success(`ボード「${name.trim()}」を作成しました。`);
     };
 
     return { boards, toggle, dialogOpen, setDialogOpen, createAndAdd };

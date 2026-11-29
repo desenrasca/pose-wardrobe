@@ -55,9 +55,9 @@ export function useRigViewer(list: LibraryItem[]) {
         (saving: Promise<MyPose>) =>
             saving
                 .then((created) =>
-                    toast.success(`Saved as ${created.code} in My poses.`, {
+                    toast.success(`マイ・ポーズに ${created.code} として保存しました。`, {
                         action: {
-                            label: 'Open My poses',
+                            label: 'マイ・ポーズを開く',
                             onClick: () => {
                                 void import('@/lib/rig/viewer').then((viewer) => viewer.RigViewer.close());
                                 router.push(`/my-poses?item=${created.id}`);
@@ -65,7 +65,7 @@ export function useRigViewer(list: LibraryItem[]) {
                         }
                     })
                 )
-                .catch((error: Error) => toast.error(`The pose could not be saved: ${error.message}`)),
+                .catch((error: Error) => toast.error(`ポーズを保存できませんでした: ${error.message}`)),
         [router]
     );
 
@@ -97,9 +97,9 @@ export function useRigViewer(list: LibraryItem[]) {
                 onCreate: (views, figures) => void announceCreated(createPose(saved.basedOn, saved.framing, saved.name, views, figures)),
                 onStudio: (image, depth) => {
                     sendPoseRender(`m:${saved.id}`, angleJp, image, depth);
-                    toast.success(`${saved.code} sent to the studio as a 3D render with its depth map.`, {
+                    toast.success(`${saved.code} を深度マップ付きの3Dレンダーとしてスタジオに送りました。`, {
                         action: {
-                            label: 'Open studio',
+                            label: 'スタジオを開く',
                             onClick: () => {
                                 RigViewer.close();
                                 router.push('/studio');
@@ -122,7 +122,7 @@ export function useRigViewer(list: LibraryItem[]) {
             try {
                 [viewer, fit] = await Promise.all([import('@/lib/rig/viewer'), fetchFit(pose.code)]);
             } catch (error) {
-                toast.error(`The 3D viewer could not load: ${(error as Error).message}`);
+                toast.error(`3Dビューアーを読み込めませんでした: ${(error as Error).message}`);
 
                 return;
             }
@@ -131,7 +131,7 @@ export function useRigViewer(list: LibraryItem[]) {
 
             const saved = state.rigs[pose.uid];
             const images = ANGLES.filter((angle) => pose.images[angle.jp]).map((angle) => ({
-                label: angle.en,
+                label: angle.jp,
                 jp: angle.jp,
                 url: pose.images[angle.jp].full,
                 yaw: fit.cams[angle.jp]?.yaw ?? angle.yaw,
@@ -148,7 +148,7 @@ export function useRigViewer(list: LibraryItem[]) {
                     0,
                     images.findIndex((image) => image.jp === angleJp)
                 ),
-                position: at >= 0 ? `${at + 1} of ${poses.length}` : '',
+                position: at >= 0 ? `${at + 1} / ${poses.length}` : '',
                 framing: pose.line === '上半身1人' ? 'upper' : 'full',
                 proportions: fit.props,
                 onStep:
@@ -172,7 +172,7 @@ export function useRigViewer(list: LibraryItem[]) {
                             }
                         }
                     }));
-                    toast.success(`${pose.code} rig saved.`);
+                    toast.success(`${pose.code} のリグを保存しました。`);
                 },
                 onRefit: () => structuredClone(fit.figures),
                 onCreate: (views, figures) =>
@@ -193,9 +193,9 @@ export function useRigViewer(list: LibraryItem[]) {
                     ),
                 onStudio: (image, depth) => {
                     sendPoseRender(pose.uid, angleJp, image, depth);
-                    toast.success(`${pose.code} sent to the studio as a 3D render with its depth map.`, {
+                    toast.success(`${pose.code} を深度マップ付きの3Dレンダーとしてスタジオに送りました。`, {
                         action: {
-                            label: 'Open studio',
+                            label: 'スタジオを開く',
                             onClick: () => {
                                 RigViewer.close();
                                 router.push('/studio');

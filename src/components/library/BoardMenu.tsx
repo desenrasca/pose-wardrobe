@@ -25,7 +25,7 @@ export function BoardMenu({ uid }: BoardMenuProps) {
             <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
                     <LayoutGridIcon />
-                    Add to board
+                    ボードに追加
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56">
                     {boards.map((board) => (
@@ -37,7 +37,7 @@ export function BoardMenu({ uid }: BoardMenuProps) {
                     {boards.length ? <DropdownMenuSeparator /> : null}
                     <DropdownMenuItem onClick={() => setDialogOpen(true)}>
                         <PlusIcon />
-                        New board…
+                        新しいボード…
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

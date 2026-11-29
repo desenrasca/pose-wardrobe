@@ -13,27 +13,26 @@ export function DriveSettings() {
                 <h3 className="flex-1 text-sm font-medium">Google Drive</h3>
                 {available ? (
                     <Button variant="outline" size="xs" disabled={busy} onClick={() => void toggleConnection()}>
-                        {connected ? 'Disconnect' : 'Connect'}
+                        {connected ? '切断' : '接続'}
                     </Button>
                 ) : null}
             </div>
             {available ? (
                 <>
                     <label className="flex items-center justify-between gap-2 text-sm">
-                        Save new images to Drive automatically
+                        新しい画像を Drive に自動保存
                         <Switch
                             checked={automatic}
                             onCheckedChange={toggleAutomatic}
-                            aria-label="Save new images to Google Drive automatically"
+                            aria-label="新しい画像を Google Drive に自動保存"
                         />
                     </label>
                     <p className="text-xs text-muted-foreground">
-                        {connected ? 'Connected for this visit.' : 'Not connected.'} Images go into an AI Library folder, and the site can
-                        only see the files it creates there.
+                        {connected ? 'この訪問中は接続済みです。' : '未接続です。'} 画像は AI Library フォルダに入ります。サイトが見られるのは、そこで作成したファイルだけです。
                     </p>
                 </>
             ) : (
-                <p className="text-xs text-muted-foreground">Saving to Google Drive is not set up on this site.</p>
+                <p className="text-xs text-muted-foreground">このサイトでは Google Drive への保存が設定されていません。</p>
             )}
         </section>
     );

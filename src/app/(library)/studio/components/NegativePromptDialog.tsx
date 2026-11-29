@@ -20,22 +20,21 @@ export function NegativePromptDialog({ open, onOpenChange, value, onSave }: Nega
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>Negative prompt</DialogTitle>
+                    <DialogTitle>ネガティブプロンプト</DialogTitle>
                     <DialogDescription>
-                        What every image should avoid. Services that take a separate negative prompt get it as one; the others read it as an
-                        Avoid line at the end of the prompt.
+                        すべての画像で避けるべき内容です。ネガティブプロンプトを個別に受け取るサービスにはそのまま渡され、それ以外ではプロンプト末尾の Avoid 行として読み込まれます。
                     </DialogDescription>
                 </DialogHeader>
                 <Textarea
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     rows={8}
-                    aria-label="Negative prompt"
+                    aria-label="ネガティブプロンプト"
                     className="max-h-[50dvh] text-xs"
                 />
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => setDraft(DEFAULT_NEGATIVE_PROMPT)}>
-                        Reset to default
+                        デフォルトに戻す
                     </Button>
                     <Button
                         onClick={() => {
@@ -43,7 +42,7 @@ export function NegativePromptDialog({ open, onOpenChange, value, onSave }: Nega
                             onOpenChange(false);
                         }}
                     >
-                        Save
+                        保存
                     </Button>
                 </DialogFooter>
             </DialogContent>

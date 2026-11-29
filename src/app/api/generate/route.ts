@@ -34,7 +34,7 @@ async function mediaReference(path: string, request: Request): Promise<Reference
     const url = base && path.startsWith(base) ? path : new URL(path.replace(/^https?:\/\/[^/]+/, ''), request.url).toString();
 
     const response = await fetch(url);
-    if (!response.ok) throw new ProviderError(`A reference image could not be read (${response.status}).`);
+    if (!response.ok) throw new ProviderError(`参照画像を読み込めませんでした（${response.status}）。`);
 
     return {
         mediaType: response.headers.get('content-type')?.split(';')[0] ?? 'image/webp',
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     try {
         body = (await request.json()) as GenerateBody;
     } catch {
-        return refuse('The request is not JSON.');
+        return refuse('リクエストが JSON ではありません。');
     }
 
     const usesServerKey = !body.apiKey?.trim();
@@ -96,24 +96,24 @@ export async function POST(request: Request) {
     const photos = body.modelPhotos ?? [];
     const poses = body.poseImages ?? [];
 
-    if (!apiKey) return refuse('Add an API key in Image settings first.');
-    if (!SERVER_PROTOCOLS.has(protocol)) return refuse('That image service is not supported.');
+    if (!apiKey) return refuse('先に画像設定で API キーを追加してください。');
+    if (!SERVER_PROTOCOLS.has(protocol)) return refuse('その画像サービスは対応していません。');
     if (!baseURL)
-        return refuse(baseURL === null ? 'The base URL must be a public http or https address.' : 'Add the base URL of the image service.');
-    if (!model) return refuse('Add the model name of the image service.');
+        return refuse(baseURL === null ? 'ベース URL は公開された http または https のアドレスにしてください。' : '画像サービスのベース URL を追加してください。');
+    if (!model) return refuse('画像サービスのモデル名を追加してください。');
     if (protocol === 'cloudflare' && !/^[a-f0-9]{32}$/i.test(accountId))
-        return refuse('Add the 32-character Cloudflare account ID, found on the Workers AI page of the Cloudflare dashboard.');
+        return refuse('Cloudflare のアカウント ID（32文字）を追加してください。Cloudflare ダッシュボードの Workers AI ページで確認できます。');
     if (protocol === 'cloudflare' && !/^@(cf|hf)\/[\w.-]+(\/[\w.-]+)*$/.test(model))
-        return refuse('Cloudflare model names look like @cf/black-forest-labs/flux-2-klein-4b.');
-    if (!RATIOS.has(aspectRatio)) return refuse('That aspect ratio is not supported.');
+        return refuse('Cloudflare のモデル名は @cf/black-forest-labs/flux-2-klein-4b のような形式です。');
+    if (!RATIOS.has(aspectRatio)) return refuse('そのアスペクト比は対応していません。');
     if (!body.userPrompt?.trim() || !body.prompt?.trim() || body.prompt.length > 12000)
-        return refuse('Describe the image you want to make.');
-    if (photos.length > 3 || poses.length > 12) return refuse('Use up to three model photos and up to six poses.');
+        return refuse('作りたい画像の説明を入力してください。');
+    if (photos.length > 3 || poses.length > 12) return refuse('モデル写真は3枚まで、ポーズは6つまでです。');
     if (
         !poses.every((path) => isMediaPath(path) || isRender(path)) ||
         (body.costumeImage != null && !isMediaPath(body.costumeImage) && !isRender(body.costumeImage))
     )
-        return refuse('Poses and costumes must come from this library.');
+        return refuse('ポーズと衣装はこのライブラリのものを使ってください。');
 
     const photoImages: ReferenceImage[] = [];
 
@@ -121,16 +121,16 @@ export async function POST(request: Request) {
         const match = DATA_URL.exec(photo);
 
         if (!match || (match[2].length * 3) / 4 > MAX_PHOTO_BYTES)
-            return refuse('Model photos must be PNG, JPEG or WebP images under 3 MB.');
+            return refuse('モデル写真は 3 MB 未満の PNG、JPEG、WebP 画像にしてください。');
         photoImages.push({ mediaType: match[1], base64: match[2] });
     }
 
     const scene = body.scenePhoto ? DATA_URL.exec(body.scenePhoto) : null;
 
     if (body.scenePhoto && (!scene || (scene[2].length * 3) / 4 > MAX_PHOTO_BYTES))
-        return refuse('The environment photo must be a PNG, JPEG or WebP image under 3 MB.');
+        return refuse('環境写真は 3 MB 未満の PNG、JPEG、WebP 画像にしてください。');
     if (!photos.length && !scene && !body.costumeImage && !poses.length)
-        return refuse('Add at least one reference image: a model photo, environment, pose or costume.');
+        return refuse('参照画像を少なくとも1つ追加してください（モデル写真、環境、ポーズ、衣装）。');
     if (scene) photoImages.push({ mediaType: scene[1], base64: scene[2] });
 
     try {
@@ -157,13 +157,13 @@ export async function POST(request: Request) {
         return Response.json(image);
     } catch (error) {
         if (error instanceof ProviderError) return refuse(error.message, 502);
-        if ((error as Error).name === 'AbortError') return refuse('The request was cancelled.', 499);
+        if ((error as Error).name === 'AbortError') return refuse('リクエストはキャンセルされました。', 499);
         if (error instanceof TypeError)
             return refuse(
-                `The image service at ${new URL(baseURL).host} could not be reached. Check the base URL and your connection, then try again.`,
+                `画像サービス（${new URL(baseURL).host}）に接続できませんでした。ベース URL と接続を確認して、もう一度お試しください。`,
                 502
             );
 
-        return refuse('The image could not be generated.', 500);
+        return refuse('画像を生成できませんでした。', 500);
     }
 }

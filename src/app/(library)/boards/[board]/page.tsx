@@ -20,7 +20,7 @@ export default function BoardPage({ params }: PageProps<'/boards/[board]'>) {
 
 function BoardFallback() {
     return (
-        <div className="flex-1 space-y-4 p-4" aria-label="Loading board">
+        <div className="flex-1 space-y-4 p-4" aria-label="ボードを読み込み中">
             <Skeleton className="h-7 w-40" />
             <Skeleton className="h-10 w-full" />
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">

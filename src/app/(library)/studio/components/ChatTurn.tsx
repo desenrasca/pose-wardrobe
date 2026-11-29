@@ -17,8 +17,10 @@ export function ChatTurn({ turn, onCopy, onRetry, onOpen, canRetry }: ChatTurnPr
     const made = turn.results.filter((result) => result.state === 'done').length;
 
     const status = waiting
-        ? `Making ${turn.results.length === 1 ? 'the image' : `${turn.results.length} images`}…`
-        : `Made ${made} of ${turn.results.length} with ${turn.services}.`;
+        ? turn.results.length === 1
+            ? '画像を生成中…'
+            : `${turn.results.length} 枚の画像を生成中…`
+        : `${turn.services} で ${turn.results.length} 枚中 ${made} 枚を生成しました。`;
 
     return (
         <div className="flex flex-col gap-6">
@@ -28,7 +30,7 @@ export function ChatTurn({ turn, onCopy, onRetry, onOpen, canRetry }: ChatTurnPr
                         <img
                             key={photo.slice(-40)}
                             src={photo}
-                            alt={`Model photo ${index + 1}`}
+                            alt={`モデルの写真 ${index + 1}`}
                             className="h-16 w-12 rounded-lg border object-cover"
                         />
                     ))}
@@ -43,7 +45,7 @@ export function ChatTurn({ turn, onCopy, onRetry, onOpen, canRetry }: ChatTurnPr
                     ))}
                 </div>
                 <div className="max-w-[85%] rounded-3xl bg-muted px-4 py-2.5 text-sm whitespace-pre-wrap">
-                    {turn.message || 'Generate with these references.'}
+                    {turn.message || 'これらの参照画像で生成してください。'}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
                     {turn.attachments.map((attachment) => attachment.label).join(', ')} · {turn.details}

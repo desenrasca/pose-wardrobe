@@ -8,7 +8,7 @@ import { Suspense } from 'react';
 export async function generateMetadata({ params }: PageProps<'/collections/[collection]'>): Promise<Metadata> {
     const { collection } = await params;
 
-    return { title: COLLECTIONS[collection as CollectionKind]?.title ?? 'Collection' };
+    return { title: COLLECTIONS[collection as CollectionKind]?.title ?? 'コレクション' };
 }
 
 export function generateStaticParams() {
@@ -33,7 +33,7 @@ function CollectionDetails({ collection }: { collection: string }) {
 
 function CollectionFallback() {
     return (
-        <div className="flex-1 space-y-4 p-4" aria-label="Loading collection">
+        <div className="flex-1 space-y-4 p-4" aria-label="コレクションを読み込み中">
             <Skeleton className="h-7 w-40" />
             <Skeleton className="h-10 w-full" />
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">

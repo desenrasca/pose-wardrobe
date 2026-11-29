@@ -1,8 +1,9 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  outputFileTracingIncludes: {
+    '/**': ['./data/**/*']
+  },
   images: { unoptimized: true },
   turbopack: {
     rules: {

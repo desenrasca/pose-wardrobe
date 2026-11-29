@@ -1,5 +1,5 @@
 import { angleName } from '@/lib/catalogue/angles';
-import type { Pose } from '@/lib/catalogue/types';
+import { poseClass, poseName, type Pose } from '@/lib/catalogue/types';
 
 export type Keypoint = [number, number] | null;
 
@@ -9,6 +9,14 @@ const CAMERA: Record<string, string> = {
     Below: 'seen from a low angle, the camera looking up',
     Side: 'seen in strict side profile',
     Diagonal: 'seen in three-quarter view'
+};
+
+const CAMERA_JA: Record<string, string> = {
+    Front: '胸の高さから正面で見た構図',
+    Above: '高い位置から見下ろすハイアングル',
+    Below: '低い位置から見上げるローアングル',
+    Side: '真横からのプロフィール',
+    Diagonal: '斜めから見たスリークォーター'
 };
 
 const DUO_ARRANGEMENT: Record<string, string> = {
@@ -25,6 +33,22 @@ const DUO_ARRANGEMENT: Record<string, string> = {
     側位: 'Both lie on their sides close together, the man behind or beside the woman.',
     寝そべり: 'Both lie down close together.',
     密着: 'Their bodies are pressed close together.'
+};
+
+const DUO_ARRANGEMENT_JA: Record<string, string> = {
+    立位: '2人とも立っている。男性は女性のすぐ横か後ろにいて、女性を抱いたり支えたりしている。',
+    立位密着: '2人とも立ち、密着して抱き合っている。男性の腕が女性に回っている。',
+    顔寄せ系: '2人の頭が近づいている。一方が横たわる・膝をつく・身をかがめて、もう一方の顔に近づいている。',
+    正常位: '女性は仰向けに横たわり、男性はその上に膝をつくか身をかがめて向かい合っている。',
+    後背位: '女性は男性に背を向け、前かがみか四つん這い。男性はそのすぐ後ろにいる。',
+    騎乗位: '男性は下で横たわるか座って身を預け、女性はその腰の上にまたがっている。',
+    座位: '2人とも床に座って向かい合い、脚を近づけるか絡めている。',
+    背面座位: '男性が座り、女性はその膝の上に背を向けて座り、背中を男性の胸に預けている。',
+    対面座位: '男性が座り、女性はその膝の上に向かい合って座っている。',
+    座位密着: '2人とも座って密着し、抱き合っている。',
+    側位: '2人とも横向きに横たわって寄り添い、男性は女性の後ろか横にいる。',
+    寝そべり: '2人とも横たわって寄り添っている。',
+    密着: '2人の体が密着している。'
 };
 
 const NOSE = 0;
@@ -57,7 +81,19 @@ interface BodyFrame {
     fullBody: boolean;
 }
 
-function handPlace(height: number): string {
+export type PromptLang = 'en' | 'ja';
+
+function handPlace(height: number, lang: PromptLang): string {
+    if (lang === 'ja') {
+        if (height > 1.75) return '頭より上に伸びている';
+        if (height > 1.2) return '頭の横の高さにある';
+        if (height > 0.85) return '肩の高さにある';
+        if (height > 0.5) return '胸の高さにある';
+        if (height > 0.15) return '腰の高さにある';
+        if (height > -0.15) return '腰のあたりにある';
+
+        return '太ももの横まで下がっている';
+    }
     if (height > 1.75) return 'stretched up past her head';
     if (height > 1.2) return 'up by her head';
     if (height > 0.85) return 'at shoulder height';
@@ -68,7 +104,7 @@ function handPlace(height: number): string {
     return 'down by her thigh';
 }
 
-function armNote(side: Side, at: (index: number) => Point | null, frame: BodyFrame): string | null {
+function armNote(side: Side, at: (index: number) => Point | null, frame: BodyFrame, lang: PromptLang): string | null {
     const shoulder = at(SHOULDER[side]);
     const elbow = at(ELBOW[side]);
     const wrist = at(WRIST[side]);
@@ -82,7 +118,21 @@ function armNote(side: Side, at: (index: number) => Point | null, frame: BodyFra
     const hip = frame.fullBody ? at(HIP[side]) : null;
     const atHead = !!nose && height > 0.85 && height < 1.6 && length(sub(wrist, nose)) < 0.45 * frame.torso;
     const onHip = !atHead && !!hip && Math.abs(height) < 0.5 && length(sub(wrist, hip)) < 0.4 * frame.torso;
-    const details = [atHead ? 'up at her head or face' : onHip ? 'resting on her hip' : handPlace(height)];
+    if (lang === 'ja') {
+        const details = [atHead ? '頭や顔の近くにある' : onHip ? '腰に当ててある' : handPlace(height, lang)];
+
+        if (sideways < -0.15) details.push('体の前を横切っている');
+        else if (sideways > 0.9) details.push('横に大きく広げている');
+        if (elbow) {
+            const angle = jointAngle(shoulder, elbow, wrist);
+
+            if (angle > 160) details.push('腕はまっすぐ伸びている');
+            else if (angle < 95) details.push('肘が曲がっている');
+        }
+
+        return `彼女の${side === 'L' ? '左' : '右'}手は、${details.join('、')}。`;
+    }
+    const details = [atHead ? 'up at her head or face' : onHip ? 'resting on her hip' : handPlace(height, lang)];
 
     if (sideways < -0.15) details.push('reaching across her body');
     else if (sideways > 0.9) details.push('held out to the side');
@@ -96,7 +146,7 @@ function armNote(side: Side, at: (index: number) => Point | null, frame: BodyFra
     return `Her ${side === 'L' ? 'left' : 'right'} hand is ${details.join(', ')}.`;
 }
 
-function legNote(side: Side, at: (index: number) => Point | null, frame: BodyFrame): string | null {
+function legNote(side: Side, at: (index: number) => Point | null, frame: BodyFrame, lang: PromptLang): string | null {
     const hip = at(HIP[side]);
     const knee = at(KNEE[side]);
     const ankle = at(ANKLE[side]);
@@ -105,26 +155,35 @@ function legNote(side: Side, at: (index: number) => Point | null, frame: BodyFra
 
     const angle = jointAngle(hip, knee, ankle);
     const kneeHeight = dot(sub(knee, frame.origin), frame.up) / frame.torso ** 2;
+
+    if (lang === 'ja') {
+        const shape = angle > 165 ? 'まっすぐ伸びている' : angle < 120 ? '膝が曲がっている' : '膝が少し曲がっている';
+
+        return `彼女の${side === 'L' ? '左' : '右'}脚は${shape}${kneeHeight > -0.35 ? '、膝が上がっている' : ''}。`;
+    }
     const shape = angle > 165 ? 'straight' : angle < 120 ? 'bent at the knee' : 'slightly bent';
 
     return `Her ${side === 'L' ? 'left' : 'right'} leg is ${shape}${kneeHeight > -0.35 ? ', knee raised' : ''}.`;
 }
 
-function stanceNote(at: (index: number) => Point | null, frame: BodyFrame): string | null {
+function stanceNote(at: (index: number) => Point | null, frame: BodyFrame, lang: PromptLang): string | null {
     const hipL = at(HIP.L);
     const hipR = at(HIP.R);
     const ankleL = at(ANKLE.L);
     const ankleR = at(ANKLE.R);
 
     if (!hipL || !hipR || !ankleL || !ankleR) return null;
-    if (dot(sub(ankleL, ankleR), frame.across) < -0.08 * frame.torso) return 'Her legs are crossed.';
+    if (dot(sub(ankleL, ankleR), frame.across) < -0.08 * frame.torso)
+        return lang === 'ja' ? '彼女の脚は交差している。' : 'Her legs are crossed.';
 
     const spread = length(sub(ankleL, ankleR)) / (length(sub(hipL, hipR)) || frame.torso * 0.4);
+
+    if (lang === 'ja') return spread > 3 ? '彼女の足は大きく開いている。' : spread > 1.6 ? '彼女の足は開いている。' : '彼女の足は閉じている。';
 
     return spread > 3 ? 'Her feet are wide apart.' : spread > 1.6 ? 'Her feet are apart.' : 'Her feet are close together.';
 }
 
-export function postureNotes(points: Keypoint[], fullBody: boolean): string[] {
+export function postureNotes(points: Keypoint[], fullBody: boolean, lang: PromptLang = 'en'): string[] {
     const at = (index: number): Point | null => {
         const point = points[index];
 
@@ -144,9 +203,9 @@ export function postureNotes(points: Keypoint[], fullBody: boolean): string[] {
     const torso = length(up) || 1;
     const across = sub(shoulderL, shoulderR).map((component) => (component / width) * torso) as Point;
     const frame = { origin: hips, up, across, torso, fullBody };
-    const notes = [armNote('L', at, frame), armNote('R', at, frame)];
+    const notes = [armNote('L', at, frame, lang), armNote('R', at, frame, lang)];
 
-    if (fullBody && hipL && hipR) notes.push(legNote('L', at, frame), legNote('R', at, frame), stanceNote(at, frame));
+    if (fullBody && hipL && hipR) notes.push(legNote('L', at, frame, lang), legNote('R', at, frame, lang), stanceNote(at, frame, lang));
 
     return notes.filter((note): note is string => !!note);
 }
@@ -163,6 +222,10 @@ export function duoArrangement(pose: Pose): string | null {
     return isDuo(pose) ? (DUO_ARRANGEMENT[pose.jcls] ?? 'The two are posed close together.') : null;
 }
 
+export function duoArrangementJa(pose: Pose): string | null {
+    return isDuo(pose) ? (DUO_ARRANGEMENT_JA[pose.jcls] ?? '2人は寄り添ってポーズを取っている。') : null;
+}
+
 export function posePrompt(pose: Pose, angle: string): string {
     const view = angleName(angle);
     const people = isDuo(pose) ? 'One adult woman and one adult man' : 'One adult woman';
@@ -175,6 +238,19 @@ export function posePrompt(pose: Pose, angle: string): string {
 
     if (arrangement) lines.push(`Arrangement: ${arrangement}`, 'The woman is the main subject.');
     if (pose.posture?.length) lines.push(pose.posture.join(' '), 'Left and right are her own.');
+
+    return lines.join('\n');
+}
+
+export function posePromptJa(pose: Pose, angle: string): string {
+    const view = angleName(angle);
+    const people = isDuo(pose) ? '成人女性1人と成人男性1人' : '成人女性1人';
+    const framing = hasLegs(pose) ? '全身' : '上半身（腰から上）';
+    const arrangement = duoArrangementJa(pose);
+    const lines = [`${people}、${framing}、${CAMERA_JA[view] ?? view}。`, `ポーズ: ${poseName(pose)}（${pose.line}のポーズ、${poseClass(pose)}）。`];
+
+    if (arrangement) lines.push(`配置: ${arrangement}`, '女性が主役。');
+    if (pose.postureJa?.length) lines.push(pose.postureJa.join(' '), '左右は本人の左右。');
 
     return lines.join('\n');
 }

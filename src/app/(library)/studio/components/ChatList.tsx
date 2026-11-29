@@ -22,10 +22,10 @@ export function ChatList({ chats, currentId, onOpen, onNew, onDelete }: ChatList
         <div className="flex min-h-0 flex-1 flex-col gap-2">
             <Button variant="outline" size="sm" className="justify-start" onClick={onNew}>
                 <SquarePenIcon />
-                New chat
+                新しいチャット
             </Button>
             <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
-                {current ? null : <div className="rounded-md bg-accent px-2 py-2 text-sm">New chat</div>}
+                {current ? null : <div className="rounded-md bg-accent px-2 py-2 text-sm">新しいチャット</div>}
                 {chats.map((chat) => (
                     <div
                         key={chat.id}
@@ -43,14 +43,14 @@ export function ChatList({ chats, currentId, onOpen, onNew, onDelete }: ChatList
                             <span className="w-full truncate text-sm">{chat.title}</span>
                             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                                 {chat.running ? <Loader2Icon className="size-3 animate-spin" /> : null}
-                                {chat.running ? 'Generating · ' : ''}
-                                {chat.images} {chat.images === 1 ? 'image' : 'images'} · {new Date(chat.updatedAt).toLocaleDateString()}
+                                {chat.running ? '生成中 · ' : ''}
+                                {chat.images} 枚 · {new Date(chat.updatedAt).toLocaleDateString()}
                             </span>
                         </button>
                         <Button
                             variant="ghost"
                             size={confirming === chat.id ? 'xs' : 'icon-xs'}
-                            aria-label={`Delete chat ${chat.title}`}
+                            aria-label={`チャット「${chat.title}」を削除`}
                             className={cn(
                                 'text-muted-foreground',
                                 confirming === chat.id ? 'text-destructive' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
@@ -58,12 +58,12 @@ export function ChatList({ chats, currentId, onOpen, onNew, onDelete }: ChatList
                             onClick={() => remove(chat.id)}
                         >
                             <Trash2Icon />
-                            {confirming === chat.id ? 'Delete?' : null}
+                            {confirming === chat.id ? '削除？' : null}
                         </Button>
                     </div>
                 ))}
                 {chats.length ? null : (
-                    <p className="px-2 py-1 text-xs text-muted-foreground">Your chats appear here, saved in this browser.</p>
+                    <p className="px-2 py-1 text-xs text-muted-foreground">チャットはここに表示され、このブラウザに保存されます。</p>
                 )}
             </div>
         </div>

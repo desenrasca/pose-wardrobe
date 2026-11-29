@@ -18,19 +18,19 @@ export function ModelPanel({ photos, description, onPhotos, onDescription }: Mod
 
     return (
         <section className="flex flex-col gap-3 rounded-lg border p-4">
-            <h2 className="text-sm font-semibold">Model</h2>
+            <h2 className="text-sm font-semibold">モデル</h2>
             <p className="text-xs text-muted-foreground">
-                Add up to three photos of the person to draw. Their face, hair and body are kept; the pose comes from the drawing.
+                描きたい人物の写真を最大3枚まで追加できます。顔・髪・体型は維持され、ポーズは線画から取ります。
             </p>
             <div className="grid max-w-sm grid-cols-3 gap-2">
                 {photos.map((photo, index) => (
                     <div key={photo.slice(-40)} className="relative">
-                        <img src={photo} alt={`Model photo ${index + 1}`} className="aspect-3/4 w-full rounded-md border object-cover" />
+                        <img src={photo} alt={`モデルの写真 ${index + 1}`} className="aspect-3/4 w-full rounded-md border object-cover" />
                         <Button
                             variant="secondary"
                             size="icon-xs"
                             className="absolute top-1 right-1"
-                            aria-label="Remove photo"
+                            aria-label="写真を削除"
                             onClick={() => onPhotos(photos.filter((_, other) => other !== index))}
                         >
                             <XIcon />
@@ -44,7 +44,7 @@ export function ModelPanel({ photos, description, onPhotos, onDescription }: Mod
                         className="flex aspect-3/4 flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs text-muted-foreground hover:bg-accent"
                     >
                         <ImagePlusIcon className="size-5" />
-                        Add photo
+                        写真を追加
                     </button>
                 ) : null}
             </div>
@@ -57,16 +57,16 @@ export function ModelPanel({ photos, description, onPhotos, onDescription }: Mod
                 onChange={(event) => void addPhotos(event.target.files)}
             />
             <div className="grid gap-1.5">
-                <Label htmlFor="description">Description</Label>
+                <Label htmlFor="description">説明</Label>
                 <Textarea
                     id="description"
                     value={description}
                     onChange={(event) => onDescription(event.target.value)}
-                    placeholder="Adult woman, long wavy black hair, slim athletic build"
+                    placeholder="成人女性、黒髪の長いウェーブ、細身で引き締まった体型"
                     rows={3}
                 />
             </div>
-            <p className="text-xs text-muted-foreground">Photos stay in this browser and are only sent with a generate request.</p>
+            <p className="text-xs text-muted-foreground">写真はこのブラウザ内に残り、生成リクエストのときにだけ送信されます。</p>
         </section>
     );
 }

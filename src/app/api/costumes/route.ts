@@ -1,4 +1,5 @@
-import { costumePrompt } from '@/lib/catalogue/describeCostume';
+import {  costumePrompt, costumePromptJa  } from '@/lib/catalogue/describeCostume';
+import { wordJa } from '@/lib/catalogue/wordsJa';
 import { filterCostumes, searchAndSort } from '@/lib/catalogue/filterItems';
 import { readCatalogue } from '@/lib/catalogue/readCatalogue';
 import { isAdultCostume } from '@/lib/studio/adultContent';
@@ -7,7 +8,10 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const catalogue = await readCatalogue();
 
-    const cat = catalogue.categories.find((group) => group.name.toLowerCase() === params.get('category')?.toLowerCase())?.key ?? null;
+    const cat =
+        catalogue.categories.find(
+            (group) => group.name.toLowerCase() === params.get('category')?.toLowerCase() || group.key === params.get('category')
+        )?.key ?? null;
 
     const costumes = searchAndSort(
         filterCostumes(catalogue.costumes, {
@@ -26,9 +30,11 @@ export async function GET(request: Request) {
         total: costumes.length,
         costumes: costumes.slice(0, limit).map((costume) => ({
             id: costume.id,
-            category: costume.catName,
+            category: costume.cat,
             words: costume.words,
+            wordsJa: costume.words.map((word) => wordJa(word)),
             prompt: costumePrompt(costume),
+            promptJa: costumePromptJa(costume),
             thumb: costume.thumb,
             image: costume.mid
         }))

@@ -1,3 +1,5 @@
+import { wordJa } from '@/lib/catalogue/wordsJa';
+
 export interface PoseImage {
     thumb: string;
     full: string;
@@ -12,8 +14,11 @@ export interface Pose {
     jcls: string;
     cls: string;
     name: string;
+    nameJa?: string;
+    clsJa?: string;
     images: Record<string, PoseImage>;
     posture?: string[];
+    postureJa?: string[];
 }
 
 export interface Costume {
@@ -50,6 +55,16 @@ export function itemLabel(item: LibraryItem): string {
     return isPose(item) ? item.code : item.id;
 }
 
+/** Japanese display name for a pose, falling back to the English name. */
+export function poseName(pose: Pose): string {
+    return pose.nameJa ?? pose.name;
+}
+
+/** Japanese display class for a pose, falling back to the English class. */
+export function poseClass(pose: Pose): string {
+    return pose.clsJa ?? pose.cls;
+}
+
 export function itemTitle(item: LibraryItem): string {
-    return isPose(item) ? item.name : item.words.join(' ');
+    return isPose(item) ? poseName(item) : item.words.map((word) => wordJa(word)).join(' ');
 }

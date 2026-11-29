@@ -13,7 +13,7 @@ export function CostumesScreen() {
             items={costumes}
             showsPoses={false}
             facets={<CostumeFacets counts={facetCounts} active={words} onToggle={toggleWord} />}
-            emptyText="No costume matches. Remove a filter or clear the search."
+            emptyText="条件に合う衣装がありません。フィルターを外すか、検索をクリアしてください。"
         />
     );
 }

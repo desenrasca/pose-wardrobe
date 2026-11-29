@@ -13,12 +13,12 @@ export function useModelPanel(photos: string[], onPhotos: (photos: string[]) => 
         const room = 3 - photos.length;
         const chosen = [...files].filter((file) => file.type.startsWith('image/')).slice(0, room);
 
-        if (files.length > room) toast.info('The studio keeps three model photos at most.');
+        if (files.length > room) toast.info('スタジオに置けるモデル写真は最大3枚です。');
 
         try {
             onPhotos([...photos, ...(await Promise.all(chosen.map(shrinkPhoto)))]);
         } catch {
-            toast.error('That image could not be read.');
+            toast.error('その画像を読み込めませんでした。');
         }
         if (input.current) input.current.value = '';
     };

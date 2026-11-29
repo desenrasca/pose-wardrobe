@@ -14,7 +14,7 @@ export function MyPosesScreen() {
         <div className="flex min-h-0 flex-1">
             <section className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-baseline gap-2 border-b px-4 py-3">
-                    <h1 className="text-base font-semibold">My poses</h1>
+                    <h1 className="text-base font-semibold">マイ・ポーズ</h1>
                     <span className="text-sm text-muted-foreground">{screen.poses.length}</span>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -43,14 +43,14 @@ export function MyPosesScreen() {
                         </div>
                     ) : (
                         <div className="mx-auto max-w-md py-16 text-center text-sm text-muted-foreground">
-                            <p className="font-medium text-foreground">No poses of your own yet</p>
+                            <p className="font-medium text-foreground">まだ自分のポーズがありません</p>
                             <p className="mt-1">
-                                Open any pose with <span className="font-medium">3D rig & export</span>, change it with Pose, Mirror pose or
-                                Vary pose, then choose <span className="font-medium">Save as new pose</span>. It is drawn from all five
-                                angles, with a depth map for each, and kept in this browser.
+                                ポーズを<span className="font-medium">3D rig & export</span> で開き、Pose / Mirror pose / Vary pose で変更して、
+                                <span className="font-medium">Save as new pose</span> を選んでください。5つのアングルすべてで描画され、各アングルの深度マップ付きで、このブラウザに保存されます。
+                                
                             </p>
                             <Button variant="outline" size="sm" className="mt-4" nativeButton={false} render={<Link href="/poses" />}>
-                                Browse poses
+                                ポーズを見る
                             </Button>
                         </div>
                     )}
@@ -63,7 +63,7 @@ export function MyPosesScreen() {
                             <p className="font-mono text-xs text-muted-foreground">{selected.code}</p>
                             <h2 className="text-lg leading-snug font-semibold">{selected.name}</h2>
                             <p className="text-xs text-muted-foreground">
-                                Based on{' '}
+                                ベース：{' '}
                                 <Link
                                     href={`/poses?item=${encodeURIComponent(selected.basedOn.uid)}`}
                                     className="underline underline-offset-2"
@@ -74,13 +74,13 @@ export function MyPosesScreen() {
                                 {new Date(selected.createdAt).toLocaleDateString()}
                             </p>
                         </div>
-                        <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={screen.close}>
+                        <Button variant="ghost" size="icon-sm" aria-label="閉じる" onClick={screen.close}>
                             <XIcon />
                         </Button>
                     </div>
                     <img
                         src={screen.showDepth ? view.depth : view.full}
-                        alt={`${selected.name}, ${view.label}${screen.showDepth ? ' depth map' : ''}`}
+                        alt={`${selected.name}, ${view.label}${screen.showDepth ? ' 深度マップ' : ''}`}
                         className="aspect-3/4 w-full rounded-lg border bg-white object-contain"
                     />
                     <div className="flex flex-wrap items-center gap-1">
@@ -101,17 +101,17 @@ export function MyPosesScreen() {
                             aria-pressed={screen.showDepth}
                             onClick={() => screen.setShowDepth(!screen.showDepth)}
                         >
-                            Depth
+                            深度マップ
                         </Button>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Button size="sm" onClick={() => screen.sendToStudio(selected)}>
                             <SparklesIcon />
-                            {screen.inStudio ? 'In studio' : 'Use in studio'}
+                            {screen.inStudio ? 'スタジオに追加済み' : 'スタジオで使う'}
                         </Button>
                         <Button variant="outline" size="sm" onClick={() => screen.openInRig(selected)}>
                             <BoxesIcon />
-                            Open in 3D rig
+                            3Dリグで開く
                         </Button>
                         <Button
                             variant="outline"
@@ -120,7 +120,7 @@ export function MyPosesScreen() {
                             render={<a href={view.full} download={`${selected.code}-${view.label.toLowerCase()}.jpg`} />}
                         >
                             <DownloadIcon />
-                            Drawing
+                            線画
                         </Button>
                         <Button
                             variant="outline"
@@ -129,15 +129,15 @@ export function MyPosesScreen() {
                             render={<a href={view.depth} download={`${selected.code}-${view.label.toLowerCase()}-depth.jpg`} />}
                         >
                             <DownloadIcon />
-                            Depth map
+                            深度マップ
                         </Button>
                         <Button variant="ghost" size="sm" className="text-destructive" onClick={() => screen.remove(selected)}>
                             <Trash2Icon />
-                            {screen.confirming === selected.id ? 'Click again to delete' : 'Delete'}
+                            {screen.confirming === selected.id ? 'もう一度押すと削除' : '削除'}
                         </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        Kept in this browser only. In the studio, the chosen angle is sent as the pose drawing together with its depth map.
+                        このブラウザにのみ保存されます。スタジオでは、選んだアングルがポーズの線画として、その深度マップと一緒に送信されます。
                     </p>
                 </aside>
             ) : null}

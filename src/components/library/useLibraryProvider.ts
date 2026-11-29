@@ -31,7 +31,7 @@ export function useLibraryProvider(catalogue: Catalogue): LibraryContextValue {
     );
 
     const update = useCallback((change: (state: LibraryState) => LibraryState) => {
-        if (!changeLibrary(change)) toast.error('This browser refused to save. Export the library to keep your work.');
+        if (!changeLibrary(change)) toast.error('ブラウザが保存を拒否しました。作業を残すにはライブラリをエクスポートしてください。');
     }, []);
 
     const toggleFavourite = useCallback(

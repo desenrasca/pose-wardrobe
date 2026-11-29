@@ -23,7 +23,7 @@ export function ItemGrid({ items, angle, selectedUid, compare, emptyText, onSele
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <div role="listbox" aria-label="Items" className="grid gap-3" style={gridStyle}>
+            <div role="listbox" aria-label="アイテム" className="grid gap-3" style={gridStyle}>
                 {shown.map((item) => (
                     <ItemCard
                         key={item.uid}

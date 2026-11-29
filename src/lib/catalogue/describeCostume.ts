@@ -1,4 +1,5 @@
 import type { Costume } from '@/lib/catalogue/types';
+import { wordJa } from '@/lib/catalogue/wordsJa';
 
 type Part = 'clothing' | 'legwear' | 'shoes' | 'accessories';
 
@@ -89,6 +90,20 @@ const LABEL: Record<Part, string> = {
     accessories: 'Accessories'
 };
 
+const LOOK_JA: Record<string, string> = {
+    Lingerie: 'ランジェリーセット',
+    Swimwear: '水着コーデ',
+    Party: 'パーティーコーデ',
+    Glamour: 'グラマーなコーデ'
+};
+
+const LABEL_JA: Record<Part, string> = {
+    clothing: '衣装',
+    legwear: 'レッグウェア',
+    shoes: '靴',
+    accessories: '小物'
+};
+
 interface Piece {
     part: Part;
     words: string[];
@@ -129,6 +144,15 @@ function listed(items: string[]): string {
     return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }
 
+function listedJa(items: string[]): string {
+    return items.join('、');
+}
+
+/** One garment piece as a Japanese compound phrase, e.g. アイボリーのフリルニットスカート. */
+function pieceJa(piece: Piece): string {
+    return piece.words.map((word) => wordJa(word)).join('');
+}
+
 export function costumePrompt(costume: Costume): string {
     const pieces = piecesOf(costume.words);
     const season = costume.catName.toLowerCase();
@@ -139,6 +163,20 @@ export function costumePrompt(costume: Costume): string {
         const items = pieces.filter((piece) => piece.part === part).map((piece) => piece.words.join(' '));
 
         if (items.length) lines.push(`${LABEL[part]}: ${listed(items)}.`);
+    }
+
+    return lines.join('\n');
+}
+
+export function costumePromptJa(costume: Costume): string {
+    const pieces = piecesOf(costume.words);
+    const look = LOOK_JA[costume.catName] ?? `${costume.cat}のコーデ`;
+    const lines = [`${look}を着た成人の女性。全身、無地の明るい背景。`];
+
+    for (const part of Object.keys(LABEL_JA) as Part[]) {
+        const items = pieces.filter((piece) => piece.part === part).map((piece) => pieceJa(piece));
+
+        if (items.length) lines.push(`${LABEL_JA[part]}: ${listedJa(items)}。`);
     }
 
     return lines.join('\n');

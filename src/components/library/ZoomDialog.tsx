@@ -21,9 +21,9 @@ export function ZoomDialog({ item, angle, open, onOpenChange }: ZoomDialogProps)
             <DialogContent className="flex h-[92dvh] max-w-[96vw] flex-col gap-2 p-3 sm:max-w-[96vw]">
                 <div className="flex items-center gap-2 pr-10">
                     <DialogTitle className="text-sm">{item ? itemLabel(item) : ''}</DialogTitle>
-                    <span className="text-xs text-muted-foreground">Scroll to zoom · drag to pan</span>
+                    <span className="text-xs text-muted-foreground">スクロールで拡大・縮小／ドラッグで移動</span>
                     <Button variant="outline" size="sm" className="ml-auto" onClick={fit}>
-                        Fit
+                        全体表示
                     </Button>
                     <Button variant="outline" size="sm" onClick={actualSize}>
                         100%

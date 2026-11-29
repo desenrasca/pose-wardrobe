@@ -18,7 +18,7 @@ export function CompareDialog({ uids, angle, open, onOpenChange }: CompareDialog
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] max-w-[96vw] overflow-y-auto sm:max-w-[96vw]">
         <DialogHeader>
-          <DialogTitle>Compare</DialogTitle>
+          <DialogTitle>比較</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.max(1, items.length)}, minmax(0, 1fr))` }}>
           {items.map(item => (

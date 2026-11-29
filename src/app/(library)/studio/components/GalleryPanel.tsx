@@ -34,28 +34,28 @@ export function GalleryPanel({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
                 <SheetHeader>
-                    <SheetTitle>Generated images</SheetTitle>
+                    <SheetTitle>生成した画像</SheetTitle>
                     <SheetDescription>
                         {images.length
-                            ? `${images.length} saved in this browser, newest first.`
-                            : 'Images you generate are saved here, in this browser.'}
+                            ? `このブラウザに ${images.length} 件保存されています（新しい順）。`
+                            : '生成した画像はここに保存されます（このブラウザ内）。'}
                     </SheetDescription>
                 </SheetHeader>
                 {images.length ? (
                     <div className="flex gap-2 px-4 pb-3">
                         <Button variant="outline" size="sm" disabled={downloading} onClick={() => void downloadAll()}>
                             <DownloadIcon />
-                            {downloading ? 'Downloading…' : 'Download all'}
+                            {downloading ? 'ダウンロード中…' : 'すべてダウンロード'}
                         </Button>
                         {driveAvailable && unsaved ? (
                             <Button variant="outline" size="sm" onClick={onSaveAllToDrive}>
                                 <CloudUploadIcon />
-                                Save {unsaved} to Drive
+                                未保存の {unsaved} 件を Drive に保存
                             </Button>
                         ) : null}
                         <Button variant="ghost" size="sm" className="ml-auto text-destructive" onClick={() => void deleteAll()}>
                             <Trash2Icon />
-                            {confirming ? 'Click again to delete all' : 'Delete all'}
+                            {confirming ? 'もう一度押すとすべて削除' : 'すべて削除'}
                         </Button>
                     </div>
                 ) : null}
@@ -65,7 +65,7 @@ export function GalleryPanel({
                             <button
                                 type="button"
                                 onClick={() => onOpen(image)}
-                                aria-label={`Open ${image.result.label}`}
+                                aria-label={`${image.result.label} を開く`}
                                 className="block w-full"
                             >
                                 <img
@@ -77,14 +77,14 @@ export function GalleryPanel({
                             </button>
                             <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-0.5 bg-black/60 px-1.5 py-1 text-[10px] text-white">
                                 {image.result.driveFileId ? (
-                                    <CloudCheckIcon className="size-3 shrink-0" aria-label="Saved to Google Drive" />
+                                    <CloudCheckIcon className="size-3 shrink-0" aria-label="Google Drive に保存済み" />
                                 ) : null}
                                 <span className="min-w-0 flex-1 truncate">{image.result.label}</span>
                                 <Button
                                     variant="ghost"
                                     size="icon-xs"
                                     className="text-white hover:bg-white/20 hover:text-white"
-                                    aria-label={`Download ${image.result.label}`}
+                                    aria-label={`${image.result.label} をダウンロード`}
                                     nativeButton={false}
                                     render={<a href={image.result.image?.dataUrl} download={`${image.result.label}.png`} />}
                                 >
@@ -94,7 +94,7 @@ export function GalleryPanel({
                                     variant="ghost"
                                     size="icon-xs"
                                     className="text-white hover:bg-white/20 hover:text-white"
-                                    aria-label={`Delete ${image.result.label}`}
+                                    aria-label={`${image.result.label} を削除`}
                                     onClick={() => onDelete(image.result.id)}
                                 >
                                     <Trash2Icon />

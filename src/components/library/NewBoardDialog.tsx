@@ -19,19 +19,19 @@ export function NewBoardDialog({ open, onOpenChange, onCreate }: NewBoardDialogP
             <DialogContent className="sm:max-w-sm">
                 <form onSubmit={submit} className="grid gap-4">
                     <DialogHeader>
-                        <DialogTitle>New board</DialogTitle>
-                        <DialogDescription>Collect the poses and costumes for one character.</DialogDescription>
+                        <DialogTitle>新しいボード</DialogTitle>
+                        <DialogDescription>1キャラクター分のポーズと衣装を集めるボードです。</DialogDescription>
                     </DialogHeader>
                     <Input
                         autoFocus
                         value={name}
                         onChange={(event) => setName(event.target.value)}
-                        placeholder="Board name"
-                        aria-label="Board name"
+                        placeholder="ボード名"
+                        aria-label="ボード名"
                     />
                     <DialogFooter>
                         <Button type="submit" disabled={!name.trim()}>
-                            Create board
+                            ボードを作成
                         </Button>
                     </DialogFooter>
                 </form>
