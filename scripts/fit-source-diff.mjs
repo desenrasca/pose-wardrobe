@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 
 const AF = JSON.parse(await readFile(new URL('../data/fits/autofit.json', import.meta.url), 'utf8'));
 const DW = JSON.parse(await readFile(new URL('../data/fits/dwfit.json', import.meta.url), 'utf8'));
@@ -25,7 +26,7 @@ export function compareSourceDetections(code, mp = AF, dw = DW) {
     return results;
 }
 
-if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const code = process.argv[2] || 'P-GL-001';
     const rows = compareSourceDetections(code).sort((a, b) => b.distancePx - a.distancePx);
     if (!rows.length) { console.error('Pose or matching one-person detection not found:', code); process.exitCode = 1; }
