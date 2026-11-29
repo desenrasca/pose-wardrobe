@@ -7,6 +7,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { RIG } from "@/lib/rig/engine";
 import { figuresFromEntry } from "@/lib/fitting/autofit";
 import { loadBaseBody, buildMannequin } from "@/lib/rig/mannequin";
+import { makeRigCorrection, parseRigCorrection } from "@/lib/rig/poseCorrection";
 const BODY = RIG.BODIES[0].b;
 const DEG = Math.PI / 180;
 const PARENT = { root: null, spine: "root", chest: "spine", neck: "chest", head: "neck", shL: "chest", shR: "chest", elL: "shL", elR: "shR", wrL: "elL", wrR: "elR", haL: "wrL", haR: "wrR", hipL: "root", hipR: "root", knL: "hipL", knR: "hipR", anL: "knL", anR: "knR", toL: "anL", toR: "anR" };
@@ -569,6 +570,29 @@ function showRig(ov, opts) {
   const noteEl = view.querySelector(".r3-note"), poseEl = view.querySelector(".r3-pose"), sideEl = view.querySelector(".r3-side");
   const baseNote = opts.note || "Drag to orbit · scroll to zoom. The download is rigged with 17 bones, so the pose stays editable in Blender or any glTF tool.";
   noteEl.textContent = baseNote;
+  // The imported correction is immediately stored through the existing per-pose save callback.
+  const correctionInput = document.createElement("input");
+  correctionInput.type = "file";
+  correctionInput.accept = ".json,application/json";
+  correctionInput.hidden = true;
+  view.append(correctionInput);
+  correctionInput.addEventListener("change", async () => {
+    const file = correctionInput.files && correctionInput.files[0];
+    if (!file || !onSave) return;
+    try {
+      if (file.size > 256 * 1024) throw new Error("修正JSONが大きすぎます。");
+      const payload = parseRigCorrection(JSON.parse(await file.text()), code, figures.length);
+      figures = payload.figures;
+      buildAll();
+      // buildAll can correct contacts and update the underlying rotations.
+      onSave(figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) })));
+      noteEl.textContent = `${code}: 修正JSONを適用し、このブラウザに保存しました。`;
+    } catch (error) {
+      noteEl.textContent = `修正JSONを読み込めません: ${error.message}`;
+    } finally {
+      correctionInput.value = "";
+    }
+  });
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   view.prepend(renderer.domElement);
@@ -676,7 +700,7 @@ function showRig(ov, opts) {
     poseEl.innerHTML = `<b>Pose</b><p>Click a blue dot to pick a joint, then drag the rings to turn it. Red, green and blue rings turn around X, Y and Z.</p>
       <div class="r3-sel">${label}${selected ? `<span class="r3-xyz">${xyz}</span>` : ""}</div>
       <div class="r3-row"><button data-p="zero"${selected ? "" : " disabled"}>Reset joint</button><button data-p="mirror">Mirror pose</button><button data-p="vary">Vary pose</button>${onRefit ? '<button data-p="refit">Re-fit from drawing</button>' : ""}<button data-p="rest">Rest pose</button></div>
-      ${onSave ? '<div class="r3-row"><button data-p="save" class="pri">Save pose to library</button></div>' : ""}`;
+      ${onSave ? '<div class="r3-row"><button data-p="save" class="pri">Save pose to library</button><button data-p="export">修正JSONを書き出す</button><button data-p="import">修正JSONを読み込む</button></div>' : ""}`;
   }
   poseEl.onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -687,6 +711,17 @@ function showRig(ov, opts) {
     if (a === "rest") { figures = figures.map(f => ({ at: f.at, rot: {} })); buildAll(); }
     if (a === "refit" && onRefit) { const n = onRefit(); if (n) { figures = n.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) })); buildAll(); } }
     if (a === "save" && onSave) { onSave(figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }))); b.textContent = "Saved"; }
+    if (a === "export" && onSave) {
+      try {
+        const payload = makeRigCorrection(code, figures);
+        const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+        download(blob, code + "-rig-correction.json");
+        noteEl.textContent = `${code}: 修正JSONを書き出しました（GitHubへの反映は別途必要）。`;
+      } catch (error) {
+        noteEl.textContent = `修正JSONを書き出せません: ${error.message}`;
+      }
+    }
+    if (a === "import" && onSave) correctionInput.click();
   };
   function renderSidePanel() {
     if (!BASE_RAW) { sideEl.innerHTML = "<b>Body</b><p>Sizing needs the full mannequin, which could not be loaded.</p>"; return; }
