@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext<'/api/fits/[c
     // Never let a stale/mismatched override silently drop a person.
     if (correction && correction.figures.length === base.figures.length) {
         return Response.json(
-            { ...base, figures: correction.figures, source: 'edited', approx: false },
+            { ...base, figures: correction.figures, autoFigures: base.figures, source: 'edited', approx: false },
             { headers: { 'Cache-Control': 'public, max-age=3600' } }
         );
     }
