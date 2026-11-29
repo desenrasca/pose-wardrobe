@@ -1,0 +1,34 @@
+name: Rig correction checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rig/**'
+      - 'src/lib/library/readFits.ts'
+      - 'src/lib/fitting/autofit.d.ts'
+      - 'src/hooks/client/useRigViewer.ts'
+      - 'src/app/api/fits/**'
+      - 'data/fits/manual.json'
+      - 'public/data-static/fits/manual.json'
+      - 'scripts/merge-rig-correction.mjs'
+      - 'tests/poseCorrection.test.mjs'
+      - '.github/workflows/rig-corrections.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate correction JSON schema
+        run: node --experimental-strip-types --test tests/poseCorrection.test.mjs
+      - name: Check JS module syntax
+        run: |
+          node --input-type=module --check < src/lib/rig/viewer.js
+          node --check scripts/merge-rig-correction.mjs
