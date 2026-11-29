@@ -180,7 +180,7 @@ export function useLibrarySidebar() {
         const link = document.createElement('a');
 
         link.href = URL.createObjectURL(blob);
-        link.download = 'ai-library.json';
+        link.download = 'pose-wardrobe.json';
         link.click();
         URL.revokeObjectURL(link.href);
     };

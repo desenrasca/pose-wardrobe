@@ -87,9 +87,9 @@ export function LibrarySidebar({ onNavigate }: LibrarySidebarProps) {
 
     return (
         <nav aria-label="ライブラリ" className="flex h-full flex-col">
-            <Link href="/" className="flex items-center gap-2 px-4 py-4 text-sm font-semibold" aria-label="AI Library ホーム">
+            <Link href="/" className="flex items-center gap-2 px-4 py-4 text-sm font-semibold" aria-label="Pose Wardrobe ホーム">
                 <img src="/logo.svg" alt="" className="size-6" />
-                <span>AI Library</span>
+                <span>Pose Wardrobe</span>
             </Link>
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
                 {sections.map((section) => (

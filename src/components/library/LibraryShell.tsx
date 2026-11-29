@@ -34,7 +34,7 @@ export function LibraryShell({ children }: LibraryShellProps) {
                     <Button variant="ghost" size="icon" aria-label="ライブラリメニューを開く" onClick={() => setMenuOpen(true)}>
                         <MenuIcon />
                     </Button>
-                    <span className="text-sm font-medium">AI Library</span>
+                    <span className="text-sm font-medium">Pose Wardrobe</span>
                 </div>
                 <Suspense>{children}</Suspense>
             </main>
