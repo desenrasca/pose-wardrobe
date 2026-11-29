@@ -43,6 +43,8 @@ pnpm typecheck
 
 For each corrected pose, additionally inspect front / side / above views and export both GLB and BVH; re-import into Blender or the target tool to compare the pose. The unit tests only check the correction-data contract, not 3D/GLB/BVH fidelity.
 
+**Existing project typecheck limitation (observed in GitHub Actions):** a clean checkout currently fails `pnpm typecheck` on unresolved `@opennextjs/cloudflare` imports and missing generated Next.js `PageProps`/`LayoutProps`/`RouteContext` types. The new correction-specific unit tests pass; the dedicated PR workflow is therefore scoped to those tests and JavaScript syntax checks. Do not interpret that green check as a full application build or runtime verification. Fixing the pre-existing typecheck baseline should be a separate change.
+
 ### Known limitations and future work
 
 - Browser-local corrections are **not automatically pushed to GitHub**. Export and merge are deliberate separate steps.
