@@ -2,7 +2,7 @@ import { readCatalogue } from '@/lib/catalogue/readCatalogue';
 import { autoFit, startFigures } from '@/lib/fitting/autofit';
 import { ensureFitData } from '@/lib/library/readFits';
 
-export async function GET(_request: Request, context: RouteContext<'/api/fits/[code]'>) {
+export async function GET(request: Request, context: RouteContext<'/api/fits/[code]'>) {
     const { code } = await context.params;
     const catalogue = await readCatalogue();
 
@@ -11,7 +11,10 @@ export async function GET(_request: Request, context: RouteContext<'/api/fits/[c
 
     await ensureFitData();
 
-    const fit = autoFit(pose);
+    // Diagnostic comparison only: never change the existing default fit for any pose.
+    // Keep the experiment limited to the reported P-GL-001 case.
+    const useMediaPipe = code === 'P-GL-001' && new URL(request.url).searchParams.get('fitSource') === 'mediapipe';
+    const fit = autoFit(pose, useMediaPipe ? 'mediapipe' : 'default');
     if (!fit) return Response.json({ source: 'stock', figures: startFigures(pose), cams: {}, approx: true, props: null });
 
     return Response.json(fit, { headers: { 'Cache-Control': 'public, max-age=3600' } });
