@@ -1,0 +1,32 @@
+name: P-GL-001 fit experiment checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/lib/fitting/**'
+      - 'src/lib/rig/viewer.js'
+      - 'src/app/api/fits/**'
+      - 'src/hooks/client/useRigViewer.ts'
+      - 'scripts/fit-source-diff.mjs'
+      - 'tests/fit-source-diff.test.mjs'
+      - '.github/workflows/pose-fit-experiment.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Source disagreement tests
+        run: node --test tests/fit-source-diff.test.mjs
+      - name: JavaScript syntax checks
+        run: |
+          node --input-type=module --check < src/lib/fitting/autofit.js
+          node --input-type=module --check < src/lib/rig/viewer.js
+          node --check scripts/fit-source-diff.mjs
