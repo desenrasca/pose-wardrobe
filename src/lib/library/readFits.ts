@@ -10,9 +10,18 @@ export async function ensureFitData(): Promise<void> {
     const [autofit, dwfit, corrections] = await Promise.all([
         loadDataText('fits/autofit.json'),
         loadDataText('fits/dwfit.json'),
-        loadDataText('fits/manual.json')
+        loadDataText('fits/manual.json').catch((error: unknown) => {
+            console.warn('Shared rig corrections are unavailable; using automatic fits.', error);
+            return '{}';
+        })
     ]);
-    const validated = parseRigCorrectionsMap(JSON.parse(corrections));
+    let validated: Record<string, RigCorrection> = {};
+    try {
+        validated = parseRigCorrectionsMap(JSON.parse(corrections));
+    } catch (error) {
+        // A malformed manual file must not disable the entire pose catalogue.
+        console.warn('Invalid shared rig corrections; using automatic fits.', error);
+    }
     setFitData(JSON.parse(autofit), JSON.parse(dwfit));
     manual = validated;
     loaded = true;
