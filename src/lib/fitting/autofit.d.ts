@@ -8,6 +8,8 @@ export interface ViewCamera {
 
 export interface PoseFit {
     figures: FigurePlacement[];
+    /** The uncorrected estimate used by Re-fit from drawing, when a shared correction is active. */
+    autoFigures?: FigurePlacement[];
     fitted: boolean;
     start?: string;
     cams: Record<string, ViewCamera>;
