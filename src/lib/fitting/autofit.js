@@ -77,14 +77,14 @@ function measureProportions(w){const P=i=>lmPt(w,i),c=i=>w[i][3]==null?1:w[i][3]
   const pair=(a,b,x,y)=>{const out=[];if(Math.min(c(a),c(b))>0.4)out.push(len(a,b));if(Math.min(c(x),c(y))>0.4)out.push(len(x,y));return out.length?+(Math.max(...out)/torso).toFixed(3):null;};
   return{thigh:pair(23,25,24,26),shin:pair(25,27,26,28),upperArm:pair(11,13,12,14),forearm:pair(13,15,14,16),
     shoulders:Math.min(c(11),c(12))>0.4?+(len(11,12)/torso).toFixed(3):null,hips:Math.min(c(23),c(24))>0.4?+(len(23,24)/torso).toFixed(3):null};}
-function bestSingle(p){const e=(AF[p.code]||{})['正面'],cands=[];const add=(world)=>cands.push({rot:rigFromLandmarks(world),world});
+function bestSingle(p,sourceMode='default'){const e=(AF[p.code]||{})['正面'],cands=[];const add=(world)=>cands.push({rot:rigFromLandmarks(world),world});
   if(autoOk(e)&&e.figures.length===1)add(e.figures[0].world);
   const tri=triangulate(p);if(tri)add(tri.world);
-  const dw=dwEntries(p.code);if(dw){const mpFront=autoOk(e)&&e.figures.length===1?e.figures[0]:null;
+  const dw=sourceMode==='mediapipe'?null:dwEntries(p.code);if(dw){const mpFront=autoOk(e)&&e.figures.length===1?e.figures[0]:null;
     for(const seed of mpFront?[mpFront,null]:[null]){const t=triangulate(p,onlyOne,dw,seed);if(t)add(t.world);
       for(const jp of['上から','下から','横','斜め']){if(!autoOk(dw[jp]))continue;const one=triangulate(p,onlyOne,dw,seed,[jp]);if(one)add(one.world);}}}
   viewCandidates(p,true).forEach(add);if(!cands.length)return null;
-  let best=null;for(const c of cands){const err=rigError(c.rot,p,Object.fromEntries(ANG.map(a=>[a.jp,VIEW_ANGLE[a.jp]||{yaw:0,pitch:0}])));if(!best||err<best.err)best={rot:c.rot,world:c.world,err};}
+  let best=null;for(const c of cands){const err=rigError(c.rot,p,Object.fromEntries(ANG.map(a=>[a.jp,VIEW_ANGLE[a.jp]||{yaw:0,pitch:0}])),scoreSource(p,sourceMode));if(!best||err<best.err)best={rot:c.rot,world:c.world,err};}
   best.props=measureProportions(best.world);return best;}
 function withPresetLegs(p,figs){if(!figs||p.line!=='上半身1人')return figs;const legs=startFigures(p)[0].rot;
   return figs.map(f=>{const rot=Object.assign({},f.rot);for(const k of['hipL','hipR','knL','knR','anL','anR']){if(legs[k])rot[k]=legs[k].slice();else delete rot[k];}return{at:f.at,rot};});}
@@ -104,9 +104,9 @@ function duoFigures(p){const dw=dwEntries(p.code),A=dw&&dw['正面']&&dw['正面
     const mppAbove=mpp*span(people)/(span(top)||1),pitch=VIEW_ANGLE['上から'].pitch/D2,ha=top.map(hipOf),may=(ha[0][1]+ha[1][1])/2;
     figs.forEach((g,i)=>{const yAbove=-(ha[i][1]-may)*1200*mppAbove;const z=(Math.cos(pitch)*up[i]-yAbove)/Math.sin(pitch);g.at[1]=+Math.max(-0.6,Math.min(0.6,z)).toFixed(3);});}
   return figs;}
-function autoFigures(p){const e=(AF[p.code]||{})['正面'],de=(dwEntries(p.code)||{})['正面'];if((autoOk(e)&&e.figures.length===2)||(de&&de.want===2)){const duo=duoFigures(p);if(duo)return duo;}
+function autoFigures(p,sourceMode='default'){const e=(AF[p.code]||{})['正面'],de=(dwEntries(p.code)||{})['正面'];if((autoOk(e)&&e.figures.length===2)||(de&&de.want===2)){const duo=duoFigures(p);if(duo)return duo;}
   if(autoOk(e)&&e.figures.length>2)return figuresFromEntry(e);
-  const best=bestSingle(p);if(!best)return null;const figs=withPresetLegs(p,[{at:[0,0],rot:best.rot}]);figs.err=best.err;figs.props=p.line==='上半身1人'?null:best.props;return figs;}
+  const best=bestSingle(p,sourceMode);if(!best)return null;const figs=withPresetLegs(p,[{at:[0,0],rot:best.rot}]);figs.err=best.err;figs.props=p.line==='上半身1人'?null:best.props;return figs;}
 function figuresFromEntry(e){
   const figs=e.figures.map(f=>({at:[0,0],rot:rigFromLandmarks(f.world)}));
   if(figs.length>1){const hip=f=>[(f.image[23][0]+f.image[24][0])/2,(f.image[23][1]+f.image[24][1])/2];const W=900,H=1200;
@@ -151,8 +151,14 @@ function dwEntries(code){if(code in DWA)return DWA[code];const src=DWRAW[code];i
     out[jp]={found:people.length,want:v.want,score:people.length?Math.min(...people.map(q=>q.conf)):0,figures:people.map(q=>{const image=q.kp.map(k=>[k[0],k[1]]);return{image,world:liftFlat(image,q.kp)};})};}
   return DWA[code]=out;}
 const SCORE_CACHE={};
-function scoreSource(p){if(SCORE_CACHE[p.code])return SCORE_CACHE[p.code];const dw=dwEntries(p.code)||{},mp=AF[p.code]||{},out={};
-  for(const a of ANG){const d=dw[a.jp],m=mp[a.jp];out[a.jp]=autoOk(d)?d:autoOk(m)?m:d||m;}return SCORE_CACHE[p.code]=out;}
+function scoreSource(p,sourceMode='default'){const key=p.code+':'+sourceMode;if(SCORE_CACHE[key])return SCORE_CACHE[key];const dw=dwEntries(p.code)||{},mp=AF[p.code]||{},out={};
+  for(const a of ANG){const d=dw[a.jp],m=mp[a.jp];
+    // Diagnostic mode: isolate MediaPipe detections where available. The default
+    // preserves the original DW-first selection for every existing catalogue pose.
+    out[a.jp]=sourceMode==='mediapipe'
+      ? (autoOk(m)?m:autoOk(d)?d:m||d)
+      : (autoOk(d)?d:autoOk(m)?m:d||m);
+  }return SCORE_CACHE[key]=out;}
 function triangulate(p,pick=onlyOne,A=AF[p.code]||{},priorFig=null,only=null){const fr=A['正面'];if(!autoOk(fr))return null;const frontFig=pick('正面',fr);if(!frontFig)return null;
   const views=[];let front=null;
   for(const a of ANG){const e=A[a.jp];if(!autoOk(e))continue;const f=pick(a.jp,e);if(!f)continue;
@@ -189,7 +195,7 @@ function autoCams(p){const A=AF[p.code]||{};const fr=A['正面'];const cams={};
         if(Math.abs(look)>0.004){const Z=m3.v(torsoFrame(fr.figures[0].world),[0,0,1]);const y0=Math.atan2(Z[0],Z[2]);const n=Math.abs(a.yaw)/D2;
           const faces=cy=>Math.sign(Math.sin(y0-cy));const want=Math.sign(look);c.yaw=faces(n)===want?Math.round(n*D2):faces(-n)===want?-Math.round(n*D2):c.yaw;}}}
     cams[a.jp]=c;}return cams;}
-function autoFit(p){const figs=autoFigures(p);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
+function autoFit(p,sourceMode='default'){const figs=autoFigures(p,sourceMode);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
   if(tri)for(const jp in tri.cams)if(cams[jp]){cams[jp].yaw=tri.cams[jp].yaw;cams[jp].pitch=tri.cams[jp].pitch;}
   if(!autoOk((AF[p.code]||{})['正面']))for(const jp of['斜め','横']){const e=(AF[p.code]||{})[jp];if(!autoOk(e)||!cams[jp])continue;const im=e.figures[0].image;cams[jp].yaw=(im[0][0]-(im[7][0]+im[8][0])/2<0?1:-1)*VIEW_ANGLE[jp].yaw;}
   return{figures:figs,fitted:false,start:startPreset(p),cams,source:'auto',version:FIT_VERSION,approx,props:figs.props||null};}
