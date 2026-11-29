@@ -3,14 +3,14 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: 'プライバシー',
-    description: 'AI Library が、ブラウザに保存された作業内容、アップロードされたリファレンス、画像プロバイダ、Google Drive をどう取り扱うか。'
+    description: 'Pose Wardrobe が、ブラウザに保存された作業内容、アップロードされたリファレンス、画像プロバイダ、Google Drive をどう取り扱うか。'
 };
 
 export default function PrivacyPage() {
     return (
         <LegalLayout
             title="プライバシー"
-            intro="AI Library は、ライブラリとスタジオの作業内容をあなたのブラウザ内に保持するよう設計されています。一部の機能では、あなたが何かをするよう指示したときに、選択した素材をサードパーティのサービスへ送信します。"
+            intro="Pose Wardrobe は、ライブラリとスタジオの作業内容をあなたのブラウザ内に保持するよう設計されています。一部の機能では、あなたが何かをするよう指示したときに、選択した素材をサードパーティのサービスへ送信します。"
         >
             <LegalSection title="ブラウザ内に留まるもの">
                 <p>
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
                     保存したポーズや、添付写真と生成画像を含むスタジオの会話も、あなたのデバイス上のブラウザストレージに保持されます。
                 </p>
                 <p>
-                    「画像からポーズ」は、選択した画像をあなたのブラウザ内で解析します。この機能が画像を AI Library のサーバーへアップロードすることは
+                    「画像からポーズ」は、選択した画像をあなたのブラウザ内で解析します。この機能が画像を Pose Wardrobe のサーバーへアップロードすることは
                     ありません。
                 </p>
             </LegalSection>
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
             <LegalSection title="Google Drive">
                 <p>
                     Drive への保存が有効で Google アカウントを接続している場合、アプリは Google の{' '}
-                    <code className="rounded bg-[#eae4db] px-1.5 py-0.5 text-sm">drive.file</code> 権限を使って、AI Library 用のファイルを
+                    <code className="rounded bg-[#eae4db] px-1.5 py-0.5 text-sm">drive.file</code> 権限を使って、Pose Wardrobe 用のファイルを
                     作成・管理します。画像があなたの Drive へアップロードされるのは、保存を選んだとき、または自動保存を有効にしたときだけです。
                     Google はアカウントアクセスとアップロードされたファイルを、Google 自身のプライバシー規約のもとで取り扱います。
                 </p>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
                 <p>
                     質問やプライバシーに関するリクエストは、{' '}
                     <a className="underline underline-offset-4" href="https://github.com/opensegra/ai-library/issues">
-                        AI Library プロジェクトの Issue トラッカー
+                        Pose Wardrobe プロジェクトの Issue トラッカー
                     </a>
                     で受け付けています。公開 Issue には、非公開情報や機微な情報を投稿しないでください。
                 </p>

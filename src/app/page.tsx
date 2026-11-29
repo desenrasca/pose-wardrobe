@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-    title: { absolute: 'AI Library — 創作のためのビジュアルリファレンス' },
+    title: { absolute: 'Pose Wardrobe — ポーズと衣装のビジュアルリファレンス' },
     description: 'ポーズ288点、衣装1,407点のリファレンス、リグ付き3Dマネキン、画像制作スタジオを探索できます。'
 };
 
@@ -71,7 +71,7 @@ export default function HomePage() {
                             playsInline
                             preload="none"
                             poster="/demos/posters/studio.jpg"
-                            aria-label="AI Library スタジオのプレビュー"
+                            aria-label="Pose Wardrobe スタジオのプレビュー"
                         >
                             <source src="/demos/studio.mp4" type="video/mp4" />
                             <track kind="captions" src="/demos/studio.vtt" srcLang="en" label="English" default />

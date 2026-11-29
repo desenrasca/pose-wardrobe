@@ -17,7 +17,7 @@ export function DriveAskDialog({ open, onAccept, onLater, onNever }: DriveAskDia
                 <DialogHeader>
                     <DialogTitle>画像を Google Drive に保存しますか？</DialogTitle>
                     <DialogDescription>
-                        新しい画像は、作成されるとすぐにあなたの Google Drive の AI Library フォルダにアップロードされます。まず Google にアクセス許可を求められます。サイトが見られるのは、そこで作成したファイルだけです。画像設定でいつでもオフにできます。
+                        新しい画像は、作成されるとすぐにあなたの Google Drive の Pose Wardrobe フォルダにアップロードされます。まず Google にアクセス許可を求められます。サイトが見られるのは、そこで作成したファイルだけです。画像設定でいつでもオフにできます。
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="gap-2 sm:justify-between">

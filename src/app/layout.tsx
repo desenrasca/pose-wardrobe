@@ -10,22 +10,22 @@ const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin']
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://ailibrary.opensegra.com'),
-    title: { default: 'AI Library — 創作のためのビジュアルリファレンス', template: '%s · AI Library' },
+    title: { default: 'Pose Wardrobe — ポーズと衣装のビジュアルリファレンス', template: '%s · Pose Wardrobe' },
     description: '全ポーズにリグ付き3Dマネキンを備えた、ポーズと衣装のリファレンス集。',
-    applicationName: 'AI Library',
+    applicationName: 'Pose Wardrobe',
     verification: {
         google: 'ku_LwOuzhXNeqJOHBY0Gole3cjLpiPlxZkuykJOr_6c'
     },
     openGraph: {
         type: 'website',
-        siteName: 'AI Library',
-        title: 'AI Library — 創作のためのビジュアルリファレンス',
+        siteName: 'Pose Wardrobe',
+        title: 'Pose Wardrobe — ポーズと衣装のビジュアルリファレンス',
         description: '全ポーズにリグ付き3Dマネキンを備えた、ポーズと衣装のリファレンス集。',
-        images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'AI Library — ポーズ・衣装・3Dリファレンスのスタジオ' }]
+        images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Pose Wardrobe — ポーズ・衣装・3Dリファレンスのスタジオ' }]
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'AI Library — 創作のためのビジュアルリファレンス',
+        title: 'Pose Wardrobe — ポーズと衣装のビジュアルリファレンス',
         description: '全ポーズにリグ付き3Dマネキンを備えた、ポーズと衣装のリファレンス集。',
         images: ['/opengraph-image']
     }

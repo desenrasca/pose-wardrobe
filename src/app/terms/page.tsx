@@ -3,18 +3,18 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: '利用規約',
-    description: 'AI Library、そのビジュアルリファレンス、ポーズツール、画像スタジオの利用規約。'
+    description: 'Pose Wardrobe、そのビジュアルリファレンス、ポーズツール、画像スタジオの利用規約。'
 };
 
 export default function TermsPage() {
     return (
         <LegalLayout
             title="利用規約"
-            intro="この規約は、AI Library を利用するうえでの基本ルールを定めたものです。アプリを利用することで、この規約に従うことに同意したものとします。"
+            intro="この規約は、Pose Wardrobe を利用するうえでの基本ルールを定めたものです。アプリを利用することで、この規約に従うことに同意したものとします。"
         >
-            <LegalSection title="AI Library が提供するもの">
+            <LegalSection title="Pose Wardrobe が提供するもの">
                 <p>
-                    AI Library は、ポーズや衣装の作例を閲覧し、3Dマネキンをフィッティング・編集し、画像生成リクエストを準備するための
+                    Pose Wardrobe は、ポーズや衣装の作例を閲覧し、3Dマネキンをフィッティング・編集し、画像生成リクエストを準備するための
                     創作リファレンスアプリです。オープンソースプロジェクトとして提供されています。
                 </p>
                 <p>
@@ -40,7 +40,7 @@ export default function TermsPage() {
                     ものとなります。
                 </p>
                 <p>
-                    AI Library は、特定の画像が生成できること、出力が正確または一意であること、プロバイダが利用可能な状態であり続けることを
+                    Pose Wardrobe は、特定の画像が生成できること、出力が正確または一意であること、プロバイダが利用可能な状態であり続けることを
                     保証しません。
                 </p>
             </LegalSection>
@@ -62,7 +62,7 @@ export default function TermsPage() {
                 <p>
                     この規約についての質問は、{' '}
                     <a className="underline underline-offset-4" href="https://github.com/opensegra/ai-library/issues">
-                        AI Library プロジェクトの Issue トラッカー
+                        Pose Wardrobe プロジェクトの Issue トラッカー
                     </a>
                     で受け付けています。
                 </p>

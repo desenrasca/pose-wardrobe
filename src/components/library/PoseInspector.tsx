@@ -62,7 +62,7 @@ export function PoseInspector({ pose, list, angle, onAngle, onZoom }: PoseInspec
                 <h2 className="text-lg font-semibold leading-snug">{poseName(pose)}</h2>
             </div>
             <PromptBlock title="プロンプト" text={posePrompt(pose, angle)} note="カメラの説明は上で選んだアングルに合わせて変わります。" />
-            <PromptBlock title="プロンプト（日本語）" text={posePromptJa(pose, angle)} compact />
+            <PromptBlock title="プロンプト（日本語）" text={posePromptJa(pose, angle)} />
             <PromptBlock title="ネガティブプロンプト" text={DEFAULT_NEGATIVE_PROMPT} compact />
             <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => void openRig()} disabled={opening}>

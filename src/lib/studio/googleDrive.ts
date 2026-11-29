@@ -2,7 +2,7 @@ const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const PREFERENCE_KEY = 'ai-library.drive-upload';
 const FOLDER_KEY = 'ai-library.drive-folder';
-const FOLDER_NAME = 'AI Library';
+const FOLDER_NAME = 'Pose Wardrobe';
 
 export type DrivePreference = 'ask' | 'on' | 'off';
 

@@ -48,7 +48,7 @@ export function CostumeInspector({ costume, onZoom, onSelect }: CostumeInspector
                 </div>
             </div>
             <PromptBlock title="プロンプト" text={costumePrompt(costume)} />
-            <PromptBlock title="プロンプト（日本語）" text={costumePromptJa(costume)} compact />
+            <PromptBlock title="プロンプト（日本語）" text={costumePromptJa(costume)} />
             <PromptBlock title="ネガティブプロンプト" text={DEFAULT_NEGATIVE_PROMPT} compact />
             <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={toggleFavourite}>

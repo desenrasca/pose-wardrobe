@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'AI Library: ポーズ・衣装・3Dリファレンスのスタジオ';
+export const alt = 'Pose Wardrobe: ポーズ・衣装・3Dリファレンスのスタジオ';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -27,7 +27,7 @@ export default function OpenGraphImage() {
         <div style={{ display: 'flex', flexDirection: 'column', width: 690, zIndex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 68 }}>
             <div style={{ width: 48, height: 48, borderRadius: 14, background: '#f28a62', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#171717', fontSize: 28, fontWeight: 700 }}>A</div>
-            <span style={{ fontSize: 22, letterSpacing: 2.5, color: '#c7c1b8', textTransform: 'uppercase' }}>AI Library</span>
+            <span style={{ fontSize: 22, letterSpacing: 2.5, color: '#c7c1b8', textTransform: 'uppercase' }}>Pose Wardrobe</span>
           </div>
           <div style={{ fontSize: 68, lineHeight: 1.04, fontWeight: 700, letterSpacing: -3 }}>より良い1枚のための</div>
           <div style={{ fontSize: 68, lineHeight: 1.04, fontWeight: 700, letterSpacing: -3, color: '#f28a62' }}>リファレンス。</div>

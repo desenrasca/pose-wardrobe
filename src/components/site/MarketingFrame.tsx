@@ -7,7 +7,7 @@ export function MarketingHeader() {
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 sm:px-8">
                 <Link href="/" className="flex items-center gap-3 font-semibold tracking-tight text-[#171717]">
                     <img src="/logo.svg" alt="" className="size-10" />
-                    <span>AI Library</span>
+                    <span>Pose Wardrobe</span>
                 </Link>
                 <nav aria-label="メインナビゲーション" className="flex items-center gap-4 text-sm text-[#5c5751] sm:gap-7">
                     <Link href="/poses" className="hidden hover:text-[#171717] sm:inline">ポーズ</Link>
@@ -26,7 +26,7 @@ export function MarketingFooter() {
     return (
         <footer className="border-t border-[#ded8cf] bg-[#f7f4ee] text-sm text-[#625d56]">
             <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-                <p>AI Library · 創作のためのビジュアルリファレンス。</p>
+                <p>Pose Wardrobe · 創作のためのビジュアルリファレンス。</p>
                 <nav aria-label="法的情報" className="flex gap-5">
                     <Link href="/terms" className="hover:text-[#171717]">利用規約</Link>
                     <Link href="/privacy" className="hover:text-[#171717]">プライバシー</Link>
@@ -51,7 +51,7 @@ export function LegalLayout({ title, intro, children }: { title: string; intro: 
     return (
         <MarketingFrame>
             <main className="mx-auto max-w-4xl px-5 py-14 sm:px-8 sm:py-20">
-                <Link href="/" className="text-sm text-[#7b7065] hover:text-[#171717]">← AI Library</Link>
+                <Link href="/" className="text-sm text-[#7b7065] hover:text-[#171717]">← Pose Wardrobe</Link>
                 <h1 className="mt-6 text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
                 <p className="mt-4 max-w-2xl text-lg leading-8 text-[#625d56]">{intro}</p>
                 <div className="mt-12 space-y-10 text-[15px] leading-7 text-[#403c37]">{children}</div>

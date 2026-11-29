@@ -28,7 +28,7 @@ export function DriveSettings() {
                         />
                     </label>
                     <p className="text-xs text-muted-foreground">
-                        {connected ? 'この訪問中は接続済みです。' : '未接続です。'} 画像は AI Library フォルダに入ります。サイトが見られるのは、そこで作成したファイルだけです。
+                        {connected ? 'この訪問中は接続済みです。' : '未接続です。'} 画像は Pose Wardrobe フォルダに入ります。サイトが見られるのは、そこで作成したファイルだけです。
                     </p>
                 </>
             ) : (
