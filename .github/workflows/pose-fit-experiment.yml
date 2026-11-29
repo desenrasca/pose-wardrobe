@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/lib/fitting/**'
-      - 'src/lib/rig/viewer.js'
+      - 'src/lib/rig/viewer.*'
       - 'src/app/api/fits/**'
       - 'src/hooks/client/useRigViewer.ts'
       - 'scripts/fit-source-diff.mjs'
