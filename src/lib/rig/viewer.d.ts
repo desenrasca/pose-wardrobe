@@ -21,6 +21,8 @@ export interface RigOpenOptions {
     onStep: ((direction: number, imageJp: string) => void) | null;
     onSave?: (figures: FigurePlacement[]) => void;
     onRefit?: () => FigurePlacement[] | null;
+    /** Experimental comparison; changes only the visible rig until Save is explicitly selected. */
+    onCompareFit?: (() => Promise<FigurePlacement[]>) | null;
     onStudio?: (image: string, depth: string) => void;
     onCreate?: (views: RigView[], figures: FigurePlacement[]) => void;
 }
