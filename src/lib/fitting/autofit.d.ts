@@ -18,7 +18,7 @@ export interface PoseFit {
 }
 
 export function setFitData(autofit: unknown, dwfit: unknown): void;
-export function autoFit(pose: Pose): PoseFit | null;
+export function autoFit(pose: Pose, sourceMode?: 'default' | 'mediapipe'): PoseFit | null;
 export function startFigures(pose: Pose, name?: string): FigurePlacement[];
 export function startPreset(pose: Pose): string;
 export function rigFromLandmarks(world: number[][]): Record<string, number[]>;
