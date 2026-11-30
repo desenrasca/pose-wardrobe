@@ -193,6 +193,162 @@ function frontJointFit(p,seed){
   updated.err=seed.err;
   return updated;
 }
+
+/* P-GL-001 diagnostic only. Multiple reference drawings are not guaranteed to
+ * depict one consistent 3D pose. Choose a single side-view hypothesis from the
+ * front-fitted seed, then retain it throughout optimization. Do not auto-apply
+ * this to the pose catalogue or pretend 2D landmark scores are ground truth. */
+function projectionObservations(p,jp,swap=false){
+  const e=(AF[p.code]||{})[jp];
+  if(!autoOk(e)||e.figures.length!==1)return null;
+  const f=e.figures[0];
+  const points=KP.map(([idx,joint])=>{
+    const src=swap?SWAP[idx]:idx;
+    if(!f.image[src]||!f.world[src]||!Number.isFinite(f.image[src][0])||!Number.isFinite(f.image[src][1]))return null;
+    return {joint,point:[f.image[src][0]*900,-f.image[src][1]*1200],
+      weight:Math.max(0.05,Math.min(1,f.world[src][3]??0.05))};
+  }).filter(Boolean);
+  return points.length===KP.length?points:null;
+}
+function projectedFit(rot,obs,yaw=0){
+  if(!obs)return null;
+  const P=R.fk(rot,R.BODIES[0].b).P,V=viewRot(yaw,0);
+  let sum=0,mx=0,my=0,ux=0,uy=0;
+  const pairs=obs.map(p=>{
+    const q=m3.v(V,P[p.joint]);
+    sum+=p.weight;mx+=p.weight*q[0];my+=p.weight*q[1];
+    ux+=p.weight*p.point[0];uy+=p.weight*p.point[1];
+    return {...p,model:[q[0],q[1]]};
+  });
+  mx/=sum;my/=sum;ux/=sum;uy/=sum;
+  let num=0,den=0;
+  for(const p of pairs){
+    const dx=p.model[0]-mx,dy=p.model[1]-my;
+    num+=p.weight*(dx*(p.point[0]-ux)+dy*(p.point[1]-uy));
+    den+=p.weight*(dx*dx+dy*dy);
+  }
+  if(den<=1e-9||num<=0)return null;
+  const scale=num/den;let sumSq=0,robust=0;const residuals={};
+  for(const p of pairs){
+    const deltaX=scale*(p.model[0]-mx)+ux-p.point[0];
+    const deltaY=scale*(p.model[1]-my)+uy-p.point[1];
+    const distance=Math.hypot(deltaX,deltaY);
+    residuals[p.joint]=distance;
+    sumSq+=p.weight*distance*distance;
+    // Side view can contain conflicting annotations; limit the influence of outliers.
+    robust+=p.weight*(distance<=45?distance*distance:90*distance-2025);
+  }
+  return {rms:Math.sqrt(sumSq/sum),loss:robust/sum,scale,residuals,
+    pelvisShift:scale*0.5*(P.hipL[0]+P.hipR[0]-P.shL[0]-P.shR[0])};
+}
+function poseContactMetrics(rot,raisedLeft=true){
+  const fk=R.fk(rot,R.BODIES[0].b),P=fk.P,W=fk.W;
+  const dist=(a,b)=>Math.hypot(...v3.sub(a,b));
+  const raised=raisedLeft?'L':'R',other=raisedLeft?'R':'L',direction=raisedLeft?-1:1;
+  const top=v3.add(P.head,m3.v(W.head,[0,2*R.BODIES[0].b.headR,0]));
+  const waist=v3.add(P['hip'+other],m3.v(W.root,[direction*0.05,0.08,0.02]));
+  const footL=Math.min(P.anL[1],P.toL[1]),footR=Math.min(P.anR[1],P.toR[1]);
+  return {head:Math.min(dist(P['ha'+raised],top),dist(P['wr'+raised],top)),
+    waist:Math.min(dist(P['ha'+other],waist),dist(P['wr'+other],waist)),
+    feet:Math.abs(footL-footR)};
+}
+function sideHypothesis(p,rot){
+  let best=null;
+  for(const yaw of [90,-90])for(const swap of [false,true]){
+    const observations=projectionObservations(p,'横',swap);
+    const projected=projectedFit(rot,observations,yaw);
+    if(projected&&(!best||projected.rms<best.rms))best={yaw,swap,rms:projected.rms,observations};
+  }
+  return best;
+}
+function multiViewMetrics(p,rot,hypothesis){
+  const front=projectionObservations(p,'正面'),F=projectedFit(rot,front,0);
+  const side=hypothesis?projectedFit(rot,hypothesis.observations,hypothesis.yaw):null;
+  const det=(AF[p.code]||{})['正面']?.figures?.[0];
+  const raisedLeft=det?.image[15]?.[1]<det?.image[16]?.[1];
+  return {front:F,side,contact:poseContactMetrics(rot,raisedLeft)};
+}
+function multiViewFit(p,seed){
+  if(p.code!=='P-GL-001'||!seed?.[0])return seed;
+  const raw=JSON.parse(JSON.stringify(seed[0].rot)),work=JSON.parse(JSON.stringify(raw));
+  const hypothesis=sideHypothesis(p,raw);
+  if(!hypothesis||!projectionObservations(p,'正面'))return seed;
+  const original=multiViewMetrics(p,raw,hypothesis);
+  if(!original.front||!original.side)return seed;
+  const ref=(AF[p.code]||{})['正面'].figures[0].image;
+  const targetShift=450*(ref[23][0]+ref[24][0]-ref[11][0]-ref[12][0]);
+  const dofs=[
+    ['root',1,14],['root',2,8],['spine',1,22],['spine',2,12],['chest',1,22],['chest',2,12],
+    ['shL',0,18],['shL',1,28],['shL',2,18],
+    ['shR',0,18],['shR',1,28],['shR',2,18],
+    ['elL',0,16],['elL',1,12],['elR',0,16],['elR',1,12],
+    ['wrL',0,15],['wrL',1,15],['wrR',0,15],['wrR',1,15],
+    ['hipL',0,14],['hipL',1,20],['hipL',2,14],
+    ['hipR',0,14],['hipR',1,20],['hipR',2,14],
+    ['knL',0,14],['knR',0,14],['anL',0,8],['anR',0,8]
+  ].map(([joint,axis,limit])=>({joint,axis,limit,origin:raw[joint]?.[axis]||0}));
+  const score=()=>{
+    const m=multiViewMetrics(p,work,hypothesis);
+    if(!m.front||!m.side)return Infinity;
+    const c=m.contact;
+    const contactPenalty=(Math.max(0,c.head-0.16)**2+Math.max(0,c.waist-0.14)**2)*13000;
+    const groundPenalty=Math.max(0,c.feet-0.035)**2*14000;
+    const shiftPenalty=0.25*(m.front.pelvisShift-targetShift)**2;
+    const regularizer=dofs.reduce((s,d)=>s+0.035*((work[d.joint]?.[d.axis]||0)-d.origin)**2,0);
+    return m.front.loss+0.45*m.side.loss+contactPenalty+groundPenalty+shiftPenalty+regularizer;
+  };
+  let best=score(),changed=false;
+  if(!Number.isFinite(best))return seed;
+  for(const step of [10,5,2.5]){
+    for(let round=0;round<2;round++){
+      let progress=false;
+      for(const d of dofs){
+        const bone=work[d.joint]||(work[d.joint]=[0,0,0]);
+        const before=bone[d.axis];let choice=before,choiceScore=best;
+        for(const dir of [-1,1]){
+          const candidate=Math.max(d.origin-d.limit,Math.min(d.origin+d.limit,before+dir*step));
+          if(candidate===before)continue;
+          bone[d.axis]=candidate;
+          const v=score();
+          if(v+1e-7<choiceScore){choiceScore=v;choice=candidate;}
+        }
+        bone[d.axis]=choice;
+        if(choice!==before){best=choiceScore;progress=changed=true;}
+      }
+      if(!progress)break;
+    }
+  }
+  if(!changed)return seed;
+  const result=multiViewMetrics(p,work,hypothesis),orig=original.contact,c=result.contact;
+  // A side-view improvement alone must never trump a badly damaged front fit,
+  // broken head/waist contact, or unequal foot heights. Fall back to the front fit.
+  if(!result.front||!result.side||
+    result.front.rms>Math.max(original.front.rms+4,original.front.rms*1.20)||
+    result.side.rms>original.side.rms-1||
+    c.head>orig.head+0.04||c.waist>orig.waist+0.04||c.feet>orig.feet+0.035)
+      return seed;
+  const updated=[{at:seed[0].at.slice(),rot:work}];
+  updated.props=seed.props;updated.err=seed.err;
+  return updated;
+}
+// Test-only evaluation uses exactly one side-camera hypothesis chosen from the
+// front-IK seed, so the scores compare matching reference observations.
+function evaluateMultiView(p){
+  if(p.code!=='P-GL-001')return null;
+  const baseline=frontJointFit(p,autoFigures(p,'mediapipe'));
+  if(!baseline?.[0])return null;
+  const hypothesis=sideHypothesis(p,baseline[0].rot);
+  if(!hypothesis)return null;
+  const final=multiViewFit(p,baseline);
+  const summary=fig=>{
+    const m=multiViewMetrics(p,fig[0].rot,hypothesis);
+    return {frontRms:m.front?.rms,sideRms:m.side?.rms,...m.contact};
+  };
+  return {hypothesis:{yaw:hypothesis.yaw,swap:hypothesis.swap},
+    accepted:JSON.stringify(baseline[0].rot)!==JSON.stringify(final[0].rot),
+    before:summary(baseline),after:summary(final)};
+}
+
 function figuresFromEntry(e){
   const figs=e.figures.map(f=>({at:[0,0],rot:rigFromLandmarks(f.world)}));
   if(figs.length>1){const hip=f=>[(f.image[23][0]+f.image[24][0])/2,(f.image[23][1]+f.image[24][1])/2];const W=900,H=1200;
@@ -281,7 +437,7 @@ function autoCams(p){const A=AF[p.code]||{};const fr=A['正面'];const cams={};
         if(Math.abs(look)>0.004){const Z=m3.v(torsoFrame(fr.figures[0].world),[0,0,1]);const y0=Math.atan2(Z[0],Z[2]);const n=Math.abs(a.yaw)/D2;
           const faces=cy=>Math.sign(Math.sin(y0-cy));const want=Math.sign(look);c.yaw=faces(n)===want?Math.round(n*D2):faces(-n)===want?-Math.round(n*D2):c.yaw;}}}
     cams[a.jp]=c;}return cams;}
-function autoFit(p,sourceMode='default'){const useFrontFit=sourceMode==='ik'&&p.code==='P-GL-001';const figs=useFrontFit?frontJointFit(p,autoFigures(p,'mediapipe')):autoFigures(p,sourceMode==='ik'?'default':sourceMode);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
+function autoFit(p,sourceMode='default'){const isTest=p.code==='P-GL-001';const useFrontFit=isTest&&(sourceMode==='ik'||sourceMode==='multi');const front=useFrontFit?frontJointFit(p,autoFigures(p,'mediapipe')):null;const figs=sourceMode==='multi'&&isTest?multiViewFit(p,front):useFrontFit?front:autoFigures(p,sourceMode==='ik'||sourceMode==='multi'?'default':sourceMode);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
   if(tri)for(const jp in tri.cams)if(cams[jp]){cams[jp].yaw=tri.cams[jp].yaw;cams[jp].pitch=tri.cams[jp].pitch;}
   if(!autoOk((AF[p.code]||{})['正面']))for(const jp of['斜め','横']){const e=(AF[p.code]||{})[jp];if(!autoOk(e)||!cams[jp])continue;const im=e.figures[0].image;cams[jp].yaw=(im[0][0]-(im[7][0]+im[8][0])/2<0?1:-1)*VIEW_ANGLE[jp].yaw;}
   return{figures:figs,fitted:false,start:startPreset(p),cams,source:'auto',version:FIT_VERSION,approx,props:figs.props||null};}
@@ -293,4 +449,4 @@ export function setFitData(autofit, dwfit) {
   for (const key of Object.keys(SCORE_CACHE)) delete SCORE_CACHE[key];
 }
 
-export { autoFit, startFigures, startPreset, rigFromLandmarks, figuresFromEntry, FIT_VERSION, presetByName };
+export { autoFit, startFigures, startPreset, rigFromLandmarks, figuresFromEntry, FIT_VERSION, presetByName, evaluateMultiView };
