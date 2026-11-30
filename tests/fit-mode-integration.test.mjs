@@ -47,7 +47,7 @@ test('comparison is opt-in for P-GL-001 only and callback is forwarded by 3D vie
         readFile(new URL('../src/lib/rig/viewer.js', import.meta.url), 'utf8'),
         readFile(new URL('../src/hooks/client/useRigViewer.ts', import.meta.url), 'utf8')
     ]);
-    assert.match(route, /code === 'P-GL-001' && new URL\(request\.url\)/);
+    assert.match(route, /code === 'P-GL-001' \? new URL\(request\.url\)\.searchParams\.get\('fitSource'\) : null/);
     assert.match(client, /onCompareFit: pose\.code === 'P-GL-001'/);
     assert.match(client, /onRefineFit: pose\.code === 'P-GL-001'/);
     assert.match(viewer, /async open\(\{[^}]*onCompareFit[^}]*\}\)/);
