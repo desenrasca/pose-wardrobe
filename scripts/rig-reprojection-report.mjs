@@ -41,7 +41,7 @@ export async function frontRigReport(code='P-GL-001') {
         if(!figure)throw new Error('No figure for '+mode);
         const fk=RIG.fk(figure.rot,RIG.BODIES[0].b).P;
         const points=JOINTS.map(([index,name])=>({
-            name, index, model:[fk[name][0],-fk[name][1]],
+            name, index, model:[fk[name][0],fk[name][1]],
             target:[detected.image[index][0]*900,-detected.image[index][1]*1200],
             weight:Math.max(0.05,detected.world[index][3]??0.05)
         }));
