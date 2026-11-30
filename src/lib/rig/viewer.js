@@ -535,7 +535,7 @@ function varyRot(rot) {
 const SIZE_FIELDS = [["height", "Height", 0.8, 1.15], ["head", "Head size", 0.8, 1.25], ["shoulders", "Shoulder width", 0.85, 1.2], ["hips", "Hip width", 0.85, 1.3], ["torso", "Torso length", 0.88, 1.15], ["arms", "Arm length", 0.88, 1.15], ["legs", "Leg length", 0.88, 1.18], ["thickness", "Body thickness", 0.85, 1.25]];
 const POSABLE = ORDER.filter(n => CHILDREN[n] || n === "head");
 function showRig(ov, opts) {
-  const { code, title, imageURL, onSave, onRefit, onCompareFit, onRefineFit, onStudio, onCreate } = opts;
+  const { code, title, imageURL, onSave, onRefit, onCompareFit, onRefineFit, onMultiFit, onStudio, onCreate } = opts;
   let figures = opts.figures.map(f => ({ at: f.at ? f.at.slice() : [0, 0], rot: JSON.parse(JSON.stringify(f.rot || {})) }));
   ov.querySelector("h3").textContent = title;
   const ref = ov.querySelector(".r3-ref");
@@ -675,7 +675,7 @@ function showRig(ov, opts) {
     if (selected) { const e = new THREE.Euler().setFromQuaternion(figs[selected.fi].bones[selected.n].quaternion, "YZX"); xyz = [e.x, e.y, e.z].map(a => Math.round(a / DEG) + "°").join(" · "); }
     poseEl.innerHTML = `<b>Pose</b><p>Click a blue dot to pick a joint, then drag the rings to turn it. Red, green and blue rings turn around X, Y and Z.</p>
       <div class="r3-sel">${label}${selected ? `<span class="r3-xyz">${xyz}</span>` : ""}</div>
-      <div class="r3-row"><button data-p="zero"${selected ? "" : " disabled"}>Reset joint</button><button data-p="mirror">Mirror pose</button><button data-p="vary">Vary pose</button>${onRefit ? '<button data-p="refit">Re-fit from drawing</button>' : ""}${onCompareFit ? '<button data-p="compare-mp">Compare raw MediaPipe (test)</button>' : ""}${onRefineFit ? '<button data-p="compare-ik">Try 2D joint fit (test)</button>' : ""}<button data-p="rest">Rest pose</button></div>
+      <div class="r3-row"><button data-p="zero"${selected ? "" : " disabled"}>Reset joint</button><button data-p="mirror">Mirror pose</button><button data-p="vary">Vary pose</button>${onRefit ? '<button data-p="refit">Re-fit from drawing</button>' : ""}${onCompareFit ? '<button data-p="compare-mp">Compare raw MediaPipe (test)</button>' : ""}${onRefineFit ? '<button data-p="compare-ik">Try 2D joint fit (test)</button>' : ""}${onMultiFit ? '<button data-p="compare-multi">Try 3D multi-view (test)</button>' : ""}<button data-p="rest">Rest pose</button></div>
       ${onSave ? '<div class="r3-row"><button data-p="save" class="pri">Save pose to library</button></div>' : ""}`;
   }
   poseEl.onclick = async e => {
@@ -713,6 +713,18 @@ function showRig(ov, opts) {
       } finally {
         b.disabled = false;
       }
+    }
+    if (a === "compare-multi" && onMultiFit) {
+      b.disabled = true;
+      try {
+        const n = await onMultiFit();
+        if (!n || !n.length) throw new Error("側面拘束の結果を取得できません。");
+        figures = n.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }));
+        buildAll();
+        noteEl.textContent = "正面＋側面と手・足の制約を評価した試験版です。改善しない場合は正面2D版のままです。採用する前に前後左右を確認してください。保存するまで反映しません。";
+      } catch (error) {
+        noteEl.textContent = "複数視点補正を実行できません: " + error.message;
+      } finally { b.disabled = false; }
     }
     if (a === "save" && onSave) { onSave(figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }))); b.textContent = "Saved"; }
   };
@@ -863,13 +875,13 @@ function showRig(ov, opts) {
 
 export const RigViewer = {
   close() { close(); },
-  async open({ code, title, figures, source, onSave, onRefit, onCompareFit, onRefineFit, onStudio, onCreate, images, imageIndex, onStep, position, framing, proportions }) {
+  async open({ code, title, figures, source, onSave, onRefit, onCompareFit, onRefineFit, onMultiFit, onStudio, onCreate, images, imageIndex, onStep, position, framing, proportions }) {
     const ov = overlay(title);
     ov.querySelector(".r3-view").innerHTML = `<div class="r3-status" style="padding-top:120px">Preparing the mannequin…</div>`;
     await ensureBase();
     POSE_SIZING = drawingSizing(proportions);
     buildBase();
-    showRig(ov, { code, title: `${code} · ${title}`, figures, onSave, onRefit, onCompareFit, onRefineFit, onStudio, onCreate, images, imageIndex, onStep, position, framing, note: source === "auto" ? "Rig fitted automatically from the drawing. Use Pose to adjust any joint, Body to resize the mannequin. Drag to orbit." : source === "approx" ? "Approximate fit: this drawing was hard to read automatically, so compare it side by side and correct the joints with Pose, then Save pose to library." : source === "stock" ? "This drawing could not be read automatically, so the mannequin starts in a standard pose. Use Pose to match it to the drawing, then Save pose to library." : null });
+    showRig(ov, { code, title: `${code} · ${title}`, figures, onSave, onRefit, onCompareFit, onRefineFit, onMultiFit, onStudio, onCreate, images, imageIndex, onStep, position, framing, note: source === "auto" ? "Rig fitted automatically from the drawing. Use Pose to adjust any joint, Body to resize the mannequin. Drag to orbit." : source === "approx" ? "Approximate fit: this drawing was hard to read automatically, so compare it side by side and correct the joints with Pose, then Save pose to library." : source === "stock" ? "This drawing could not be read automatically, so the mannequin starts in a standard pose. Use Pose to match it to the drawing, then Save pose to library." : null });
   },
   fromImage() {
     const ov = overlay("Pose from your image");
