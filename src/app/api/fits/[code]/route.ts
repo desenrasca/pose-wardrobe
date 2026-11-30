@@ -13,8 +13,9 @@ export async function GET(request: Request, context: RouteContext<'/api/fits/[co
 
     // Diagnostic comparison only: never change the existing default fit for any pose.
     // Keep the experiment limited to the reported P-GL-001 case.
-    const useMediaPipe = code === 'P-GL-001' && new URL(request.url).searchParams.get('fitSource') === 'mediapipe';
-    const fit = autoFit(pose, useMediaPipe ? 'mediapipe' : 'default');
+    const source = code === 'P-GL-001' ? new URL(request.url).searchParams.get('fitSource') : null;
+    const mode = source === 'ik' ? 'ik' : source === 'mediapipe' ? 'mediapipe' : 'default';
+    const fit = autoFit(pose, mode);
     if (!fit) return Response.json({ source: 'stock', figures: startFigures(pose), cams: {}, approx: true, props: null });
 
     return Response.json(fit, { headers: { 'Cache-Control': 'public, max-age=3600' } });
