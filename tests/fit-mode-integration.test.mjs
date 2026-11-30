@@ -37,6 +37,6 @@ test('comparison is opt-in for P-GL-001 only and callback is forwarded by 3D vie
     assert.match(route, /code === 'P-GL-001' && new URL\(request\.url\)/);
     assert.match(client, /onCompareFit: pose\.code === 'P-GL-001'/);
     assert.match(viewer, /async open\(\{[^}]*onCompareFit[^}]*\}\)/);
-    assert.match(viewer, /showRig\(ov, \{[^}]*onCompareFit[^}]*\}/);
+    assert.match(viewer, /showRig\(ov, \{ code, title:.*figures, onSave, onRefit, onCompareFit,/);
     assert.match(viewer, /onCompareFit \? '<button data-p="compare-mp"/);
 });
