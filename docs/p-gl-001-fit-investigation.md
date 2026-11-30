@@ -88,3 +88,37 @@ Computed by `node scripts/rig-reprojection-report.mjs P-GL-001`. The reference p
 - The tested pose can round-trip through GLB/BVH in target software before those exports are deemed accurate
 
 **Status**: numerical regression tests pass; real-browser visual acceptance of this new constrained fit remains **pending**.
+
+## P-GL-001: guarded front + side joint refinement (2026-12-01)
+
+The 2026-11-30 screenshot review found the front-only `Try 2D joint fit (test)` still had implausible arms/waist/leg relationships when viewed from the side and back. This is now a **separate opt-in experiment** (the previous raw MediaPipe and front-only modes remain unchanged):
+
+- **`Try 3D multi-view (test)`** inside the Pose panel on **P-GL-001 only**. `GET /api/fits/P-GL-001?fitSource=multi` selects this mode.
+- It starts from the established front 2D IK fit, then chooses one fixed side-view camera hypothesis among yaw +90/-90 and left/right joint correspondence. It optimizes **the same FK skeleton's joint rotations** against the front and the chosen side 2D detections (rather than stretching bones separately).
+- It also penalizes large gaps between the raised hand and the top of the head, the other hand and waist, unequal foot-sole heights, and unnatural deviations from the seed rotations. Each joint's additional rotation is bounded.
+- **Conservative acceptance gate:** if side RMS does not improve by at least 1px, if front RMS rises by more than the allowed limit, or if head/waist contact or foot-height difference worsens outside tolerances, **return the unchanged front 2D fit**. The gate prevents bad automated promotion; it does not prove anatomical correctness.
+- Nothing is written to the browser pose library unless the user explicitly clicks **Save pose to library**. Do not save either experimental output before visual acceptance. Existing 288 catalogue poses, URLs, categories and `main` have not changed.
+
+### Reproducible diagnostic (real P-GL-001 reference data)
+
+The regression test `tests/fit-mode-integration.test.mjs` invokes the actual `autofit.js`/rig FK with checked-in fit data and logs the results. It also asserts a material side-view and contact improvement for this benchmark; all other pose IDs must remain unaffected.
+
+| Indicator | Front-only constrained fit | Guarded multi-view fit |
+|---|---:|---:|
+| Front 12-joint reprojection RMS | 15.7px | 16.3px |
+| Side 12-joint reprojection RMS | 83.8px | **44.1px** |
+| Raised hand-to-head-top gap | 0.269m | **0.221m** |
+| Other hand-to-waist gap | 0.182m | **0.071m** |
+| Difference between left/right sole heights | 0.035m | **0.028m** |
+| Selected side correspondence | — | yaw +90°, no left/right swap |
+
+**Measurement qualifications**: the 2D detections are automatic, the two drawings are not known to have been generated from the same 3D pose, and the per-view pixel alignment independently fits scale and translation. These metrics cannot establish real 3D reconstruction accuracy. The head gap remains **22cm**, which is too large to conclude a convincing head-touch gesture. The side residual remains **44px**. This is an experimental improvement, **not a production-ready correction**.
+
+### Next decision
+
+1. Run the latest PR branch as a separate preview Worker, not production.
+2. Open P-GL-001 and select **Pose → Try 3D multi-view (test)**. Compare *front, side and rear*, with head and waist contact and foot support visible.
+3. Record whether the new pose is visibly better. If it is still unconvincing, do not enable it for other poses; investigate head/waist contact IK and whether the side drawing is inconsistent with the front.
+4. Only after real-view acceptance, assess GLB/BVH export and import integrity in the target tool before any PR merge.
+
+Status: code and numerical CI checks can pass; **real 3D visual acceptance is still pending**.
