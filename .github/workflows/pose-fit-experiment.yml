@@ -10,6 +10,8 @@ on:
       - 'scripts/fit-source-diff.mjs'
       - 'tests/fit-source-diff.test.mjs'
       - 'tests/fit-mode-integration.test.mjs'
+      - 'tests/rig-reprojection-report.test.mjs'
+      - 'scripts/rig-reprojection-report.mjs'
       - 'tests/helpers/loadAutoFit.mjs'
       - '.github/workflows/pose-fit-experiment.yml'
   workflow_dispatch:
@@ -26,9 +28,12 @@ jobs:
         with:
           node-version: '24'
       - name: Source disagreement tests
-        run: node --test tests/fit-source-diff.test.mjs tests/fit-mode-integration.test.mjs
+        run: node --test tests/fit-source-diff.test.mjs tests/fit-mode-integration.test.mjs tests/rig-reprojection-report.test.mjs
+      - name: P-GL-001 projected rig landmark residuals
+        run: node scripts/rig-reprojection-report.mjs P-GL-001
       - name: JavaScript syntax checks
         run: |
           node --input-type=module --check < src/lib/fitting/autofit.js
           node --input-type=module --check < src/lib/rig/viewer.js
           node --check scripts/fit-source-diff.mjs
+          node --check scripts/rig-reprojection-report.mjs
