@@ -22,10 +22,23 @@ test('P-GL-001 direct MediaPipe fit is reproducibly different from default', () 
     assert.ok(Math.max(...moved) > 0.02, 'world-space wrist/hip/leg pose must visibly change');
 });
 
+test('front 2D joint fitter changes actual FK with bounded joint rotations', () => {
+    const raw=fit.autoFit(pose,'mediapipe'),refined=fit.autoFit(pose,'ik');
+    assert.ok(raw && refined);
+    assert.notDeepEqual(raw.figures,refined.figures,'the optional correction must be real, not a no-op');
+    const r=raw.figures[0].rot,f=refined.figures[0].rot;
+    const limits={root:18,spine:24,chest:18,shL:40,shR:40,elL:44,elR:44,hipL:28,hipR:28,knL:32,knR:32};
+    for(const [bone,limit] of Object.entries(limits))
+        for(let axis=0;axis<3;axis++)
+            assert.ok(Math.abs((f[bone]?.[axis]??0)-(r[bone]?.[axis]??0))<=limit+0.001,
+                `excessive ${bone}.${axis} rotation change`);
+});
+
 test('default mode remains identical for other poses', () => {
     const other = getPose('P-GL-002');
     assert.ok(other);
     assert.deepEqual(fit.autoFit(other, 'default'), fit.autoFit(other));
+    assert.deepEqual(fit.autoFit(other, 'ik'), fit.autoFit(other), 'experimental fit cannot modify any other pose');
 });
 
 test('comparison is opt-in for P-GL-001 only and callback is forwarded by 3D viewer', async () => {
@@ -36,7 +49,10 @@ test('comparison is opt-in for P-GL-001 only and callback is forwarded by 3D vie
     ]);
     assert.match(route, /code === 'P-GL-001' && new URL\(request\.url\)/);
     assert.match(client, /onCompareFit: pose\.code === 'P-GL-001'/);
+    assert.match(client, /onRefineFit: pose\.code === 'P-GL-001'/);
     assert.match(viewer, /async open\(\{[^}]*onCompareFit[^}]*\}\)/);
     assert.match(viewer, /showRig\(ov, \{ code, title:.*figures, onSave, onRefit, onCompareFit,/);
     assert.match(viewer, /onCompareFit \? '<button data-p="compare-mp"/);
+    assert.match(viewer, /onRefineFit \? '<button data-p="compare-ik"/);
+    assert.match(viewer, /showRig\(ov, \{ code, title:.*figures, onSave, onRefit, onCompareFit, onRefineFit,/);
 });
