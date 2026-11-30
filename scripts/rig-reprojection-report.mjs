@@ -36,7 +36,7 @@ export async function frontRigReport(code='P-GL-001') {
     const pose=getPose(code);
     if(!pose)throw new Error('Unknown catalogue pose: '+code);
     const output={code,reference:'MediaPipe 2D front landmarks (not human-verified)',modes:{}};
-    for(const mode of ['default','mediapipe']) {
+    for(const mode of ['default','mediapipe','ik']) {
         const figure=fit.autoFit(pose,mode)?.figures?.[0];
         if(!figure)throw new Error('No figure for '+mode);
         const fk=RIG.fk(figure.rot,RIG.BODIES[0].b).P;
@@ -67,5 +67,5 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
     const report=await frontRigReport(process.argv[2]||'P-GL-001');
     console.log('Front projection relative to unverified detected 2D landmarks. Smaller residual is not necessarily better anatomy:');
     console.table(Object.fromEntries(Object.entries(report.modes).map(([k,v])=>[k,{rmsPx:v.rmsPx,hipMinusShoulderXpx:v.hipMinusShoulderXpx,targetHipMinusShoulderXpx:v.targetHipMinusShoulderXpx,scale:v.scale}])));
-    console.table(report.modes.default.joints.map(x=>({joint:x.joint,defaultErrorPx:x.errorPx,rawMPErrorPx:report.modes.mediapipe.joints.find(y=>y.joint===x.joint).errorPx,confidence:x.confidence})));
+    console.table(report.modes.default.joints.map(x=>({joint:x.joint,defaultErrorPx:x.errorPx,rawMPErrorPx:report.modes.mediapipe.joints.find(y=>y.joint===x.joint).errorPx,frontFitErrorPx:report.modes.ik.joints.find(y=>y.joint===x.joint).errorPx,confidence:x.confidence})));
 }
