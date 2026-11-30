@@ -36,11 +36,17 @@ This experiment adds a P-GL-001-only switch. For all other catalogue poses, and 
 
 1. Check out and run this **experimental branch**, not the production Cloudflare Workers deployment.
 2. Open **P-GL-001 → 3D rig & export → Pose**.
-3. Click **Compare MediaPipe (test)**. This tries MediaPipe-first scoring and excludes DW candidates for the single-person pose. It replaces the **currently displayed** fit only; it is not saved until the existing **Save pose to library** is clicked.
+3. Click **Compare raw MediaPipe (test)**. This creates a rig **directly from the front-view MediaPipe world landmarks**, bypassing the normal multi-view candidate scoring/selection step. It replaces the **currently displayed** fit only; it is not saved until the existing **Save pose to library** is clicked.
 4. Compare body lean, hands, elbows, feet, and camera from the original drawing. Use **Re-fit from drawing** to reset to the prior fitted pose.
 5. Document whether the alternative is **better, worse, or unchanged**. Save a correction JSON only if the rendered pose itself is acceptable.
 
 The opt-in API is `GET /api/fits/P-GL-001?fitSource=mediapipe`. The no-query endpoint keeps the current behavior. The diagnostic is intentionally limited to this one pose.
+
+### Reproduction / regression checks
+
+The first preview validation found two defects: the comparison callback was not forwarded by `RigViewer.open()` to `showRig()`, and the alternate scoring mode produced exactly the same final rig. Both code paths are now changed. Run `node --test tests/fit-source-diff.test.mjs tests/fit-mode-integration.test.mjs`; the integration test loads the **real** `autofit.js` and `engine.js` against the checked-in P-GL-001 fit data, asserts different final joint rotations and >2cm of wrist/hip/leg displacement in FK, and statically checks the callback chain and P-GL-001-only API gate. This is not a visual correctness test.
+
+Note: the raw MediaPipe result is an intentionally *different candidate*, not a claim that MediaPipe is more accurate than the default. The body can still be wrong; the experiment identifies where to investigate next.
 
 ### What still needs verification
 
