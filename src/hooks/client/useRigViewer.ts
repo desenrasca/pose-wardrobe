@@ -13,8 +13,8 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
-async function fetchFit(code: string, source: 'default' | 'mediapipe' = 'default'): Promise<PoseFit> {
-    const suffix = source === 'mediapipe' ? '?fitSource=mediapipe' : '';
+async function fetchFit(code: string, source: 'default' | 'mediapipe' | 'ik' = 'default'): Promise<PoseFit> {
+    const suffix = source === 'default' ? '' : `?fitSource=${source}`;
     const response = await fetch(`/api/fits/${encodeURIComponent(code)}${suffix}`);
 
     if (!response.ok) throw new Error(`fit request failed with ${response.status}`);
@@ -178,6 +178,9 @@ export function useRigViewer(list: LibraryItem[]) {
                 onRefit: () => structuredClone(fit.figures),
                 onCompareFit: pose.code === 'P-GL-001'
                     ? async () => structuredClone((await fetchFit(pose.code, 'mediapipe')).figures)
+                    : null,
+                onRefineFit: pose.code === 'P-GL-001'
+                    ? async () => structuredClone((await fetchFit(pose.code, 'ik')).figures)
                     : null,
                 onCreate: (views, figures) =>
                     void announceCreated(
