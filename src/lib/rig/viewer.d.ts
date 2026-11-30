@@ -23,6 +23,8 @@ export interface RigOpenOptions {
     onRefit?: () => FigurePlacement[] | null;
     /** Experimental comparison; changes only the visible rig until Save is explicitly selected. */
     onCompareFit?: (() => Promise<FigurePlacement[]>) | null;
+    /** Experimental front 2D joint position adjustment; does not save unless user requests it. */
+    onRefineFit?: (() => Promise<FigurePlacement[]>) | null;
     onStudio?: (image: string, depth: string) => void;
     onCreate?: (views: RigView[], figures: FigurePlacement[]) => void;
 }
