@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
-async function fetchFit(code: string, source: 'default' | 'mediapipe' | 'ik' = 'default'): Promise<PoseFit> {
+async function fetchFit(code: string, source: 'default' | 'mediapipe' | 'ik' | 'multi' = 'default'): Promise<PoseFit> {
     const suffix = source === 'default' ? '' : `?fitSource=${source}`;
     const response = await fetch(`/api/fits/${encodeURIComponent(code)}${suffix}`);
 
@@ -181,6 +181,9 @@ export function useRigViewer(list: LibraryItem[]) {
                     : null,
                 onRefineFit: pose.code === 'P-GL-001'
                     ? async () => structuredClone((await fetchFit(pose.code, 'ik')).figures)
+                    : null,
+                onMultiFit: pose.code === 'P-GL-001'
+                    ? async () => structuredClone((await fetchFit(pose.code, 'multi')).figures)
                     : null,
                 onCreate: (views, figures) =>
                     void announceCreated(
