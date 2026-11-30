@@ -56,3 +56,35 @@ Note: the raw MediaPipe result is an intentionally *different candidate*, not a 
 - No effect to non-test poses
 
 **Do not merge a new detection-selection policy across 288 poses until the above checks pass.**
+
+
+## Experimental front-view constrained joint fit (2026-11-30)
+
+After the visual preview of raw MediaPipe, the user confirmed that pose **changed but did not match the drawing**. In response, PR #2 now includes an **opt-in P-GL-001-only** 2D-constrained 3D joint fit. This is a coordinate-descent optimisation over a **fixed-length FK skeleton**, using detected front 2D shoulder/elbow/wrist/hip/knee/ankle positions, soft regularisation of joint rotations, bounded per-joint changes, and a specific pelvis-versus-shoulder lateral-offset term. It does not treat independently fitted landmark positions as valid 3D bone lengths.
+
+**Local preview test**: Open P-GL-001 → 3D rig & export → Pose → **Try 2D joint fit (test)**. The older buttons **Re-fit from drawing** and **Compare raw MediaPipe (test)** remain available. This only replaces the *currently visible* pose; no browser library correction is saved unless **Save pose to library** is explicitly clicked. Do **not** save this experimental pose unless its real visual quality is approved.
+
+The new endpoint is `GET /api/fits/P-GL-001?fitSource=ik`, only enabled for that pose. All other pose IDs, default endpoints and the existing production `main` remain untouched.
+
+### P-GL-001 numerical verification (front, 900×1200 detected landmarks)
+
+| Metric | Baseline auto | Raw MediaPipe | Constrained fit |
+|---|---:|---:|---:|
+| 12-joint weighted front RMS reprojection | 41.4 px | 34.6 px | **15.7 px** |
+| Raised-arm elbow (elL) | 86.8 px | 66.0 px | **19.4 px** |
+| Raised-arm wrist (wrL) | 57.2 px | 62.8 px | **23.5 px** |
+| Opposite wrist (wrR) | 45.6 px | 34.0 px | **5.7 px** |
+| Lateral hip-centre − shoulder-centre offset | +2.4 px | −23.5 px | **−21.3 px** |
+| Detected reference lateral offset | −17.6 px | −17.6 px | **−17.6 px** |
+
+Computed by `node scripts/rig-reprojection-report.mjs P-GL-001`. The reference points are **MediaPipe's automatically detected 2D joints, not manually confirmed ground truth**. Thus, a lower score proves only a better match to *those estimated points in the front projection*, not anatomical plausibility or consistency with other angles. Inspect shoulder elevation, arms, pelvis, side view, knee bends and feet carefully. This is **not yet a production pose correction**.
+
+### Acceptance criteria before promoting any correction
+
+- The preview has the new button, which visibly changes P-GL-001 while leaving the normal view unchanged
+- The joint positions and S-curve look better from the front **and remain plausible from the side**; no unnatural twist, foot hover or intersections
+- The manual browser save is not silently overwritten; `Re-fit from drawing` restores the original
+- P-GL-002 and other poses show no new button and remain unchanged
+- The tested pose can round-trip through GLB/BVH in target software before those exports are deemed accurate
+
+**Status**: numerical regression tests pass; real-browser visual acceptance of this new constrained fit remains **pending**.
