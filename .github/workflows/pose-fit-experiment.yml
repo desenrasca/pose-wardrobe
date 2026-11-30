@@ -9,6 +9,8 @@ on:
       - 'src/hooks/client/useRigViewer.ts'
       - 'scripts/fit-source-diff.mjs'
       - 'tests/fit-source-diff.test.mjs'
+      - 'tests/fit-mode-integration.test.mjs'
+      - 'tests/helpers/loadAutoFit.mjs'
       - '.github/workflows/pose-fit-experiment.yml'
   workflow_dispatch:
 
@@ -24,7 +26,7 @@ jobs:
         with:
           node-version: '24'
       - name: Source disagreement tests
-        run: node --test tests/fit-source-diff.test.mjs
+        run: node --test tests/fit-source-diff.test.mjs tests/fit-mode-integration.test.mjs
       - name: JavaScript syntax checks
         run: |
           node --input-type=module --check < src/lib/fitting/autofit.js
