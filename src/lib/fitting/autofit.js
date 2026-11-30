@@ -106,6 +106,17 @@ function duoFigures(p){const dw=dwEntries(p.code),A=dw&&dw['正面']&&dw['正面
   return figs;}
 function autoFigures(p,sourceMode='default'){const e=(AF[p.code]||{})['正面'],de=(dwEntries(p.code)||{})['正面'];if((autoOk(e)&&e.figures.length===2)||(de&&de.want===2)){const duo=duoFigures(p);if(duo)return duo;}
   if(autoOk(e)&&e.figures.length>2)return figuresFromEntry(e);
+  // Opt-in diagnostic: directly convert the front-view MediaPipe world landmarks
+  // into a rig instead of scoring and reselecting the same candidate as autoFit.
+  // It is NOT a precision improvement; compare against the default visually.
+  if(sourceMode==='mediapipe'){
+    if(!autoOk(e)||e.figures.length!==1)return null;
+    const world=e.figures[0].world,rot=rigFromLandmarks(world);
+    const figs=withPresetLegs(p,[{at:[0,0],rot}]);
+    figs.err=rigError(rot,p,Object.fromEntries(ANG.map(a=>[a.jp,VIEW_ANGLE[a.jp]||{yaw:0,pitch:0}])),scoreSource(p,'mediapipe'));
+    figs.props=p.line==='上半身1人'?null:measureProportions(world);
+    return figs;
+  }
   const best=bestSingle(p,sourceMode);if(!best)return null;const figs=withPresetLegs(p,[{at:[0,0],rot:best.rot}]);figs.err=best.err;figs.props=p.line==='上半身1人'?null:best.props;return figs;}
 function figuresFromEntry(e){
   const figs=e.figures.map(f=>({at:[0,0],rot:rigFromLandmarks(f.world)}));
