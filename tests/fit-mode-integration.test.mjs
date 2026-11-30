@@ -38,6 +38,13 @@ test('P-GL-001 guarded multi-view mode obeys the front, side, contact and foot g
     const d=fit.evaluateMultiView(pose);
     assert.ok(d && Number.isFinite(d.before.sideRms));
     console.log('P-GL-001 multi-view fit diagnostics:', JSON.stringify(d));
+    // The checked-in P-GL-001 reference is a known repro case. Do not silently
+    // turn this comparison into a no-op or trade away the side-view improvement.
+    assert.equal(d.accepted,true,'the P-GL-001 multi-view correction should pass its guards');
+    assert.ok(d.after.sideRms<d.before.sideRms*0.75,
+        'side-view reference residual must materially improve for this benchmark');
+    assert.ok(d.after.head<d.before.head && d.after.waist<d.before.waist,
+        'both head and waist contact distances must improve for this benchmark');
     const baseline=fit.autoFit(pose,'ik'),candidate=fit.autoFit(pose,'multi');
     assert.ok(baseline && candidate);
     if(d.accepted){
