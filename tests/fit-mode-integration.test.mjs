@@ -34,11 +34,30 @@ test('front 2D joint fitter changes actual FK with bounded joint rotations', () 
                 `excessive ${bone}.${axis} rotation change`);
 });
 
+test('P-GL-001 guarded multi-view mode obeys the front, side, contact and foot gates', () => {
+    const d=fit.evaluateMultiView(pose);
+    assert.ok(d && Number.isFinite(d.before.sideRms));
+    console.log('P-GL-001 multi-view fit diagnostics:', JSON.stringify(d));
+    const baseline=fit.autoFit(pose,'ik'),candidate=fit.autoFit(pose,'multi');
+    assert.ok(baseline && candidate);
+    if(d.accepted){
+        assert.notDeepEqual(baseline.figures,candidate.figures);
+        assert.ok(d.after.sideRms<=d.before.sideRms-1);
+        assert.ok(d.after.frontRms<=Math.max(d.before.frontRms+4,d.before.frontRms*1.20));
+        for(const [metric,tolerance] of [['head',0.04],['waist',0.04],['feet',0.035]])
+            assert.ok(d.after[metric]<=d.before[metric]+tolerance,metric+' constraint regressed');
+    }else{
+        assert.deepEqual(baseline.figures,candidate.figures,
+            'an unqualified multi-view result must preserve the front fit');
+    }
+});
+
 test('default mode remains identical for other poses', () => {
     const other = getPose('P-GL-002');
     assert.ok(other);
     assert.deepEqual(fit.autoFit(other, 'default'), fit.autoFit(other));
     assert.deepEqual(fit.autoFit(other, 'ik'), fit.autoFit(other), 'experimental fit cannot modify any other pose');
+    assert.deepEqual(fit.autoFit(other, 'multi'), fit.autoFit(other), 'multi-view fit remains P-GL-001-only');
 });
 
 test('comparison is opt-in for P-GL-001 only and callback is forwarded by 3D viewer', async () => {
@@ -50,9 +69,12 @@ test('comparison is opt-in for P-GL-001 only and callback is forwarded by 3D vie
     assert.match(route, /code === 'P-GL-001' \? new URL\(request\.url\)\.searchParams\.get\('fitSource'\) : null/);
     assert.match(client, /onCompareFit: pose\.code === 'P-GL-001'/);
     assert.match(client, /onRefineFit: pose\.code === 'P-GL-001'/);
+    assert.match(client, /onMultiFit: pose\.code === 'P-GL-001'/);
     assert.match(viewer, /async open\(\{[^}]*onCompareFit[^}]*\}\)/);
     assert.match(viewer, /showRig\(ov, \{ code, title:.*figures, onSave, onRefit, onCompareFit,/);
     assert.match(viewer, /onCompareFit \? '<button data-p="compare-mp"/);
     assert.match(viewer, /onRefineFit \? '<button data-p="compare-ik"/);
+    assert.match(viewer, /onMultiFit \? '<button data-p="compare-multi"/);
     assert.match(viewer, /showRig\(ov, \{ code, title:.*figures, onSave, onRefit, onCompareFit, onRefineFit,/);
+    assert.match(viewer, /showRig\(ov, \{ code, title:.*figures, onSave, onRefit, onCompareFit, onRefineFit, onMultiFit,/);
 });
