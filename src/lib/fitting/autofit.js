@@ -159,7 +159,12 @@ function frontJointFit(p,seed){
     for(const p of DOF){const v=work[p.joint]?.[p.axis]||0;
       const delta=v-p.origin;
       penalty+=0.025*delta*delta;}
-    return error/sum+penalty;
+    // Preserve the S-curve's lateral pelvis offset relative to the shoulders.
+    // Unlike global scale/translation, this relation directly describes the pose.
+    const hipShoulderX=scale*(joints.hipL[0]+joints.hipR[0]-joints.shL[0]-joints.shR[0])*0.5;
+    const targetHipShoulderX=450*(det.image[23][0]+det.image[24][0]-det.image[11][0]-det.image[12][0]);
+    const silhouette=hipShoulderX-targetHipShoulderX;
+    return error/sum+penalty+0.5*silhouette*silhouette;
   };
   let best=objective(),changed=false;
   for(const step of [12,6,3,1.5]){
