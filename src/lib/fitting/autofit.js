@@ -118,6 +118,76 @@ function autoFigures(p,sourceMode='default'){const e=(AF[p.code]||{})['正面'],
     return figs;
   }
   const best=bestSingle(p,sourceMode);if(!best)return null;const figs=withPresetLegs(p,[{at:[0,0],rot:best.rot}]);figs.err=best.err;figs.props=p.line==='上半身1人'?null:best.props;return figs;}
+// Experimental front-view joint fitting: optimize a fixed-length FK skeleton,
+// not a collection of independent landmarks. This is only invoked for P-GL-001.
+// Every run starts from the original raw MediaPipe candidate (no accumulation).
+function frontJointFit(p,seed){
+  const entry=(AF[p.code]||{})['正面'],det=entry?.figures?.[0];
+  if(!det||!seed?.[0])return seed;
+  const body=R.BODIES[0].b;
+  const pts=KP.map(([index,joint])=>({
+    index,joint,target:[det.image[index][0]*900,-det.image[index][1]*1200],
+    weight:Math.max(0.05,det.world[index][3]||0.05)*(joint.startsWith('wr')||joint.startsWith('el')?1.4:1)
+  }));
+  const base=JSON.parse(JSON.stringify(seed[0].rot)),work=JSON.parse(JSON.stringify(base));
+  const DOF=[
+    ['root',2,18],['spine',2,24],['chest',2,18],
+    ['shL',0,40],['shL',2,40],['shR',0,40],['shR',2,40],
+    ['elL',0,44],['elR',0,44],
+    ['hipL',0,28],['hipL',2,28],['hipR',0,28],['hipR',2,28],
+    ['knL',0,32],['knR',0,32]
+  ].map(([joint,axis,maxDelta])=>({joint,axis,maxDelta,origin:base[joint]?.[axis]||0}));
+  const objective=()=>{
+    const joints=R.fk(work,body).P;
+    let sum=0,px=0,py=0,tx=0,ty=0;
+    for(const t of pts){const q=joints[t.joint];if(!q)return Infinity;
+      sum+=t.weight;px+=t.weight*q[0];py+=t.weight*q[1];
+      tx+=t.weight*t.target[0];ty+=t.weight*t.target[1];}
+    px/=sum;py/=sum;tx/=sum;ty/=sum;
+    let n=0,d=0;
+    for(const t of pts){const q=joints[t.joint],x=q[0]-px,y=q[1]-py;
+      n+=t.weight*(x*(t.target[0]-tx)+y*(t.target[1]-ty));
+      d+=t.weight*(x*x+y*y);}
+    if(!(d>1e-9)||n<=0)return Infinity;
+    const scale=n/d;
+    let error=0;
+    for(const t of pts){const q=joints[t.joint];
+      const dx=scale*(q[0]-px)+tx-t.target[0];
+      const dy=scale*(q[1]-py)+ty-t.target[1];
+      error+=t.weight*(dx*dx+dy*dy);}
+    let penalty=0;
+    for(const p of DOF){const v=work[p.joint]?.[p.axis]||0;
+      const delta=v-p.origin;
+      penalty+=0.025*delta*delta;}
+    return error/sum+penalty;
+  };
+  let best=objective(),changed=false;
+  for(const step of [12,6,3,1.5]){
+    for(let round=0;round<2;round++){
+      let progress=false;
+      for(const p of DOF){
+        const bone=work[p.joint]||(work[p.joint]=[0,0,0]);
+        const before=bone[p.axis],bounds=[p.origin-p.maxDelta,p.origin+p.maxDelta];
+        let winning=before,winningScore=best;
+        for(const direction of [-1,1]){
+          const trial=Math.max(bounds[0],Math.min(bounds[1],before+direction*step));
+          if(trial===before)continue;
+          bone[p.axis]=trial;
+          const score=objective();
+          if(score+1e-8<winningScore){winningScore=score;winning=trial;}
+        }
+        bone[p.axis]=winning;
+        if(winning!==before){best=winningScore;progress=changed=true;}
+      }
+      if(!progress)break;
+    }
+  }
+  if(!changed)return seed;
+  const updated=[{at:seed[0].at.slice(),rot:work}];
+  updated.props=seed.props;
+  updated.err=seed.err;
+  return updated;
+}
 function figuresFromEntry(e){
   const figs=e.figures.map(f=>({at:[0,0],rot:rigFromLandmarks(f.world)}));
   if(figs.length>1){const hip=f=>[(f.image[23][0]+f.image[24][0])/2,(f.image[23][1]+f.image[24][1])/2];const W=900,H=1200;
@@ -206,7 +276,7 @@ function autoCams(p){const A=AF[p.code]||{};const fr=A['正面'];const cams={};
         if(Math.abs(look)>0.004){const Z=m3.v(torsoFrame(fr.figures[0].world),[0,0,1]);const y0=Math.atan2(Z[0],Z[2]);const n=Math.abs(a.yaw)/D2;
           const faces=cy=>Math.sign(Math.sin(y0-cy));const want=Math.sign(look);c.yaw=faces(n)===want?Math.round(n*D2):faces(-n)===want?-Math.round(n*D2):c.yaw;}}}
     cams[a.jp]=c;}return cams;}
-function autoFit(p,sourceMode='default'){const figs=autoFigures(p,sourceMode);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
+function autoFit(p,sourceMode='default'){const useFrontFit=sourceMode==='ik'&&p.code==='P-GL-001';const figs=useFrontFit?frontJointFit(p,autoFigures(p,'mediapipe')):autoFigures(p,sourceMode==='ik'?'default':sourceMode);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
   if(tri)for(const jp in tri.cams)if(cams[jp]){cams[jp].yaw=tri.cams[jp].yaw;cams[jp].pitch=tri.cams[jp].pitch;}
   if(!autoOk((AF[p.code]||{})['正面']))for(const jp of['斜め','横']){const e=(AF[p.code]||{})[jp];if(!autoOk(e)||!cams[jp])continue;const im=e.figures[0].image;cams[jp].yaw=(im[0][0]-(im[7][0]+im[8][0])/2<0?1:-1)*VIEW_ANGLE[jp].yaw;}
   return{figures:figs,fitted:false,start:startPreset(p),cams,source:'auto',version:FIT_VERSION,approx,props:figs.props||null};}
