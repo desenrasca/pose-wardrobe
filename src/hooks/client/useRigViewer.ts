@@ -13,8 +13,9 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
-async function fetchFit(code: string): Promise<PoseFit> {
-    const response = await fetch(`/api/fits/${encodeURIComponent(code)}`);
+async function fetchFit(code: string, source: 'default' | 'mediapipe' | 'ik' | 'multi' = 'default'): Promise<PoseFit> {
+    const suffix = source === 'default' ? '' : `?fitSource=${source}`;
+    const response = await fetch(`/api/fits/${encodeURIComponent(code)}${suffix}`);
 
     if (!response.ok) throw new Error(`fit request failed with ${response.status}`);
 
@@ -175,6 +176,26 @@ export function useRigViewer(list: LibraryItem[]) {
                     toast.success(`${pose.code} のリグを保存しました。`);
                 },
                 onRefit: () => structuredClone(fit.figures),
+                onCompareFit: pose.code === 'P-GL-001'
+                    ? async () => structuredClone((await fetchFit(pose.code, 'mediapipe')).figures)
+                    : null,
+                onRefineFit: pose.code === 'P-GL-001'
+                    ? async () => structuredClone((await fetchFit(pose.code, 'ik')).figures)
+                    : null,
+                onMultiFit: pose.code === 'P-GL-001'
+                    ? async () => {
+                        const [baseline, candidate] = await Promise.all([
+                            fetchFit(pose.code, 'ik'),
+                            fetchFit(pose.code, 'multi')
+                        ]);
+                        // The API intentionally falls back on rejected corrections.
+                        // Tell the user instead of silently displaying an identical pose.
+                        if (JSON.stringify(candidate.figures) === JSON.stringify(baseline.figures)) {
+                            throw new Error('候補は頭・腰の接触などの品質基準を満たさず、不採用です。元の2D補正版を維持します。');
+                        }
+                        return structuredClone(candidate.figures);
+                    }
+                    : null,
                 onCreate: (views, figures) =>
                     void announceCreated(
                         createPose(

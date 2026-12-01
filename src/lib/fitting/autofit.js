@@ -77,14 +77,14 @@ function measureProportions(w){const P=i=>lmPt(w,i),c=i=>w[i][3]==null?1:w[i][3]
   const pair=(a,b,x,y)=>{const out=[];if(Math.min(c(a),c(b))>0.4)out.push(len(a,b));if(Math.min(c(x),c(y))>0.4)out.push(len(x,y));return out.length?+(Math.max(...out)/torso).toFixed(3):null;};
   return{thigh:pair(23,25,24,26),shin:pair(25,27,26,28),upperArm:pair(11,13,12,14),forearm:pair(13,15,14,16),
     shoulders:Math.min(c(11),c(12))>0.4?+(len(11,12)/torso).toFixed(3):null,hips:Math.min(c(23),c(24))>0.4?+(len(23,24)/torso).toFixed(3):null};}
-function bestSingle(p){const e=(AF[p.code]||{})['正面'],cands=[];const add=(world)=>cands.push({rot:rigFromLandmarks(world),world});
+function bestSingle(p,sourceMode='default'){const e=(AF[p.code]||{})['正面'],cands=[];const add=(world)=>cands.push({rot:rigFromLandmarks(world),world});
   if(autoOk(e)&&e.figures.length===1)add(e.figures[0].world);
   const tri=triangulate(p);if(tri)add(tri.world);
-  const dw=dwEntries(p.code);if(dw){const mpFront=autoOk(e)&&e.figures.length===1?e.figures[0]:null;
+  const dw=sourceMode==='mediapipe'?null:dwEntries(p.code);if(dw){const mpFront=autoOk(e)&&e.figures.length===1?e.figures[0]:null;
     for(const seed of mpFront?[mpFront,null]:[null]){const t=triangulate(p,onlyOne,dw,seed);if(t)add(t.world);
       for(const jp of['上から','下から','横','斜め']){if(!autoOk(dw[jp]))continue;const one=triangulate(p,onlyOne,dw,seed,[jp]);if(one)add(one.world);}}}
   viewCandidates(p,true).forEach(add);if(!cands.length)return null;
-  let best=null;for(const c of cands){const err=rigError(c.rot,p,Object.fromEntries(ANG.map(a=>[a.jp,VIEW_ANGLE[a.jp]||{yaw:0,pitch:0}])));if(!best||err<best.err)best={rot:c.rot,world:c.world,err};}
+  let best=null;for(const c of cands){const err=rigError(c.rot,p,Object.fromEntries(ANG.map(a=>[a.jp,VIEW_ANGLE[a.jp]||{yaw:0,pitch:0}])),scoreSource(p,sourceMode));if(!best||err<best.err)best={rot:c.rot,world:c.world,err};}
   best.props=measureProportions(best.world);return best;}
 function withPresetLegs(p,figs){if(!figs||p.line!=='上半身1人')return figs;const legs=startFigures(p)[0].rot;
   return figs.map(f=>{const rot=Object.assign({},f.rot);for(const k of['hipL','hipR','knL','knR','anL','anR']){if(legs[k])rot[k]=legs[k].slice();else delete rot[k];}return{at:f.at,rot};});}
@@ -104,9 +104,255 @@ function duoFigures(p){const dw=dwEntries(p.code),A=dw&&dw['正面']&&dw['正面
     const mppAbove=mpp*span(people)/(span(top)||1),pitch=VIEW_ANGLE['上から'].pitch/D2,ha=top.map(hipOf),may=(ha[0][1]+ha[1][1])/2;
     figs.forEach((g,i)=>{const yAbove=-(ha[i][1]-may)*1200*mppAbove;const z=(Math.cos(pitch)*up[i]-yAbove)/Math.sin(pitch);g.at[1]=+Math.max(-0.6,Math.min(0.6,z)).toFixed(3);});}
   return figs;}
-function autoFigures(p){const e=(AF[p.code]||{})['正面'],de=(dwEntries(p.code)||{})['正面'];if((autoOk(e)&&e.figures.length===2)||(de&&de.want===2)){const duo=duoFigures(p);if(duo)return duo;}
+function autoFigures(p,sourceMode='default'){const e=(AF[p.code]||{})['正面'],de=(dwEntries(p.code)||{})['正面'];if((autoOk(e)&&e.figures.length===2)||(de&&de.want===2)){const duo=duoFigures(p);if(duo)return duo;}
   if(autoOk(e)&&e.figures.length>2)return figuresFromEntry(e);
-  const best=bestSingle(p);if(!best)return null;const figs=withPresetLegs(p,[{at:[0,0],rot:best.rot}]);figs.err=best.err;figs.props=p.line==='上半身1人'?null:best.props;return figs;}
+  // Opt-in diagnostic: directly convert the front-view MediaPipe world landmarks
+  // into a rig instead of scoring and reselecting the same candidate as autoFit.
+  // It is NOT a precision improvement; compare against the default visually.
+  if(sourceMode==='mediapipe'){
+    if(!autoOk(e)||e.figures.length!==1)return null;
+    const world=e.figures[0].world,rot=rigFromLandmarks(world);
+    const figs=withPresetLegs(p,[{at:[0,0],rot}]);
+    figs.err=rigError(rot,p,Object.fromEntries(ANG.map(a=>[a.jp,VIEW_ANGLE[a.jp]||{yaw:0,pitch:0}])),scoreSource(p,'mediapipe'));
+    figs.props=p.line==='上半身1人'?null:measureProportions(world);
+    return figs;
+  }
+  const best=bestSingle(p,sourceMode);if(!best)return null;const figs=withPresetLegs(p,[{at:[0,0],rot:best.rot}]);figs.err=best.err;figs.props=p.line==='上半身1人'?null:best.props;return figs;}
+// Experimental front-view joint fitting: optimize a fixed-length FK skeleton,
+// not a collection of independent landmarks. This is only invoked for P-GL-001.
+// Every run starts from the original raw MediaPipe candidate (no accumulation).
+function frontJointFit(p,seed){
+  const entry=(AF[p.code]||{})['正面'],det=entry?.figures?.[0];
+  if(!det||!seed?.[0])return seed;
+  const body=R.BODIES[0].b;
+  const pts=KP.map(([index,joint])=>({
+    index,joint,target:[det.image[index][0]*900,-det.image[index][1]*1200],
+    weight:Math.max(0.05,det.world[index][3]||0.05)*(joint.startsWith('wr')||joint.startsWith('el')?1.4:1)
+  }));
+  const base=JSON.parse(JSON.stringify(seed[0].rot)),work=JSON.parse(JSON.stringify(base));
+  const DOF=[
+    ['root',2,18],['spine',2,24],['chest',2,18],
+    ['shL',0,40],['shL',2,40],['shR',0,40],['shR',2,40],
+    ['elL',0,44],['elR',0,44],
+    ['hipL',0,28],['hipL',2,28],['hipR',0,28],['hipR',2,28],
+    ['knL',0,32],['knR',0,32]
+  ].map(([joint,axis,maxDelta])=>({joint,axis,maxDelta,origin:base[joint]?.[axis]||0}));
+  const objective=()=>{
+    const joints=R.fk(work,body).P;
+    let sum=0,px=0,py=0,tx=0,ty=0;
+    for(const t of pts){const q=joints[t.joint];if(!q)return Infinity;
+      sum+=t.weight;px+=t.weight*q[0];py+=t.weight*q[1];
+      tx+=t.weight*t.target[0];ty+=t.weight*t.target[1];}
+    px/=sum;py/=sum;tx/=sum;ty/=sum;
+    let n=0,d=0;
+    for(const t of pts){const q=joints[t.joint],x=q[0]-px,y=q[1]-py;
+      n+=t.weight*(x*(t.target[0]-tx)+y*(t.target[1]-ty));
+      d+=t.weight*(x*x+y*y);}
+    if(!(d>1e-9)||n<=0)return Infinity;
+    const scale=n/d;
+    let error=0;
+    for(const t of pts){const q=joints[t.joint];
+      const dx=scale*(q[0]-px)+tx-t.target[0];
+      const dy=scale*(q[1]-py)+ty-t.target[1];
+      error+=t.weight*(dx*dx+dy*dy);}
+    let penalty=0;
+    for(const p of DOF){const v=work[p.joint]?.[p.axis]||0;
+      const delta=v-p.origin;
+      penalty+=0.025*delta*delta;}
+    // Preserve the S-curve's lateral pelvis offset relative to the shoulders.
+    // Unlike global scale/translation, this relation directly describes the pose.
+    const hipShoulderX=scale*(joints.hipL[0]+joints.hipR[0]-joints.shL[0]-joints.shR[0])*0.5;
+    const targetHipShoulderX=450*(det.image[23][0]+det.image[24][0]-det.image[11][0]-det.image[12][0]);
+    const silhouette=hipShoulderX-targetHipShoulderX;
+    return error/sum+penalty+0.5*silhouette*silhouette;
+  };
+  let best=objective(),changed=false;
+  for(const step of [12,6,3,1.5]){
+    for(let round=0;round<2;round++){
+      let progress=false;
+      for(const p of DOF){
+        const bone=work[p.joint]||(work[p.joint]=[0,0,0]);
+        const before=bone[p.axis],bounds=[p.origin-p.maxDelta,p.origin+p.maxDelta];
+        let winning=before,winningScore=best;
+        for(const direction of [-1,1]){
+          const trial=Math.max(bounds[0],Math.min(bounds[1],before+direction*step));
+          if(trial===before)continue;
+          bone[p.axis]=trial;
+          const score=objective();
+          if(score+1e-8<winningScore){winningScore=score;winning=trial;}
+        }
+        bone[p.axis]=winning;
+        if(winning!==before){best=winningScore;progress=changed=true;}
+      }
+      if(!progress)break;
+    }
+  }
+  if(!changed)return seed;
+  const updated=[{at:seed[0].at.slice(),rot:work}];
+  updated.props=seed.props;
+  updated.err=seed.err;
+  return updated;
+}
+
+/* P-GL-001 diagnostic only. Multiple reference drawings are not guaranteed to
+ * depict one consistent 3D pose. Choose a single side-view hypothesis from the
+ * front-fitted seed, then retain it throughout optimization. Do not auto-apply
+ * this to the pose catalogue or pretend 2D landmark scores are ground truth. */
+function projectionObservations(p,jp,swap=false){
+  const e=(AF[p.code]||{})[jp];
+  if(!autoOk(e)||e.figures.length!==1)return null;
+  const f=e.figures[0];
+  const points=KP.map(([idx,joint])=>{
+    const src=swap?SWAP[idx]:idx;
+    if(!f.image[src]||!f.world[src]||!Number.isFinite(f.image[src][0])||!Number.isFinite(f.image[src][1]))return null;
+    return {joint,point:[f.image[src][0]*900,-f.image[src][1]*1200],
+      weight:Math.max(0.05,Math.min(1,f.world[src][3]??0.05))};
+  }).filter(Boolean);
+  return points.length===KP.length?points:null;
+}
+function projectedFit(rot,obs,yaw=0){
+  if(!obs)return null;
+  const P=R.fk(rot,R.BODIES[0].b).P,V=viewRot(yaw,0);
+  let sum=0,mx=0,my=0,ux=0,uy=0;
+  const pairs=obs.map(p=>{
+    const q=m3.v(V,P[p.joint]);
+    sum+=p.weight;mx+=p.weight*q[0];my+=p.weight*q[1];
+    ux+=p.weight*p.point[0];uy+=p.weight*p.point[1];
+    return {...p,model:[q[0],q[1]]};
+  });
+  mx/=sum;my/=sum;ux/=sum;uy/=sum;
+  let num=0,den=0;
+  for(const p of pairs){
+    const dx=p.model[0]-mx,dy=p.model[1]-my;
+    num+=p.weight*(dx*(p.point[0]-ux)+dy*(p.point[1]-uy));
+    den+=p.weight*(dx*dx+dy*dy);
+  }
+  if(den<=1e-9||num<=0)return null;
+  const scale=num/den;let sumSq=0,robust=0;const residuals={};
+  for(const p of pairs){
+    const deltaX=scale*(p.model[0]-mx)+ux-p.point[0];
+    const deltaY=scale*(p.model[1]-my)+uy-p.point[1];
+    const distance=Math.hypot(deltaX,deltaY);
+    residuals[p.joint]=distance;
+    sumSq+=p.weight*distance*distance;
+    // Side view can contain conflicting annotations; limit the influence of outliers.
+    robust+=p.weight*(distance<=45?distance*distance:90*distance-2025);
+  }
+  return {rms:Math.sqrt(sumSq/sum),loss:robust/sum,scale,residuals,
+    pelvisShift:scale*0.5*(P.hipL[0]+P.hipR[0]-P.shL[0]-P.shR[0])};
+}
+function poseContactMetrics(rot,raisedLeft=true){
+  const fk=R.fk(rot,R.BODIES[0].b),P=fk.P,W=fk.W;
+  const dist=(a,b)=>Math.hypot(...v3.sub(a,b));
+  const raised=raisedLeft?'L':'R',other=raisedLeft?'R':'L',direction=raisedLeft?-1:1;
+  const top=v3.add(P.head,m3.v(W.head,[0,2*R.BODIES[0].b.headR,0]));
+  const waist=v3.add(P['hip'+other],m3.v(W.root,[direction*0.05,0.08,0.02]));
+  const footL=Math.min(P.anL[1],P.toL[1]),footR=Math.min(P.anR[1],P.toR[1]);
+  return {head:Math.min(dist(P['ha'+raised],top),dist(P['wr'+raised],top)),
+    waist:Math.min(dist(P['ha'+other],waist),dist(P['wr'+other],waist)),
+    feet:Math.abs(footL-footR)};
+}
+function sideHypothesis(p,rot){
+  let best=null;
+  for(const yaw of [90,-90])for(const swap of [false,true]){
+    const observations=projectionObservations(p,'横',swap);
+    const projected=projectedFit(rot,observations,yaw);
+    if(projected&&(!best||projected.rms<best.rms))best={yaw,swap,rms:projected.rms,observations};
+  }
+  return best;
+}
+function multiViewMetrics(p,rot,hypothesis){
+  const front=projectionObservations(p,'正面'),F=projectedFit(rot,front,0);
+  const side=hypothesis?projectedFit(rot,hypothesis.observations,hypothesis.yaw):null;
+  const det=(AF[p.code]||{})['正面']?.figures?.[0];
+  const raisedLeft=det?.image[15]?.[1]<det?.image[16]?.[1];
+  return {front:F,side,contact:poseContactMetrics(rot,raisedLeft)};
+}
+function multiViewFit(p,seed){
+  if(p.code!=='P-GL-001'||!seed?.[0])return seed;
+  const raw=JSON.parse(JSON.stringify(seed[0].rot)),work=JSON.parse(JSON.stringify(raw));
+  const hypothesis=sideHypothesis(p,raw);
+  if(!hypothesis||!projectionObservations(p,'正面'))return seed;
+  const original=multiViewMetrics(p,raw,hypothesis);
+  if(!original.front||!original.side)return seed;
+  const ref=(AF[p.code]||{})['正面'].figures[0].image;
+  const targetShift=450*(ref[23][0]+ref[24][0]-ref[11][0]-ref[12][0]);
+  const dofs=[
+    ['root',1,14],['root',2,8],['spine',1,22],['spine',2,12],['chest',1,22],['chest',2,12],
+    ['shL',0,18],['shL',1,28],['shL',2,18],
+    ['shR',0,18],['shR',1,28],['shR',2,18],
+    ['elL',0,16],['elL',1,12],['elR',0,16],['elR',1,12],
+    ['wrL',0,15],['wrL',1,15],['wrR',0,15],['wrR',1,15],
+    ['hipL',0,14],['hipL',1,20],['hipL',2,14],
+    ['hipR',0,14],['hipR',1,20],['hipR',2,14],
+    ['knL',0,14],['knR',0,14],['anL',0,8],['anR',0,8]
+  ].map(([joint,axis,limit])=>({joint,axis,limit,origin:raw[joint]?.[axis]||0}));
+  const score=()=>{
+    const m=multiViewMetrics(p,work,hypothesis);
+    if(!m.front||!m.side)return Infinity;
+    const c=m.contact;
+    const contactPenalty=(Math.max(0,c.head-0.16)**2+Math.max(0,c.waist-0.14)**2)*13000;
+    const groundPenalty=Math.max(0,c.feet-0.035)**2*14000;
+    const shiftPenalty=0.25*(m.front.pelvisShift-targetShift)**2;
+    const regularizer=dofs.reduce((s,d)=>s+0.035*((work[d.joint]?.[d.axis]||0)-d.origin)**2,0);
+    return m.front.loss+0.45*m.side.loss+contactPenalty+groundPenalty+shiftPenalty+regularizer;
+  };
+  let best=score(),changed=false;
+  if(!Number.isFinite(best))return seed;
+  for(const step of [10,5,2.5]){
+    for(let round=0;round<2;round++){
+      let progress=false;
+      for(const d of dofs){
+        const bone=work[d.joint]||(work[d.joint]=[0,0,0]);
+        const before=bone[d.axis];let choice=before,choiceScore=best;
+        for(const dir of [-1,1]){
+          const candidate=Math.max(d.origin-d.limit,Math.min(d.origin+d.limit,before+dir*step));
+          if(candidate===before)continue;
+          bone[d.axis]=candidate;
+          const v=score();
+          if(v+1e-7<choiceScore){choiceScore=v;choice=candidate;}
+        }
+        bone[d.axis]=choice;
+        if(choice!==before){best=choiceScore;progress=changed=true;}
+      }
+      if(!progress)break;
+    }
+  }
+  if(!changed)return seed;
+  const result=multiViewMetrics(p,work,hypothesis),orig=original.contact,c=result.contact;
+  // Improving a bad pose is NOT the same as producing a usable pose.
+  // The previous relative-only guard accepted a hand 22 cm from the head.
+  // Add absolute requirements for this one known pose; they are necessary
+  // but not sufficient (a hand passing through the face still needs review).
+  // These thresholds are provisional, not a general standard for all poses.
+  if(!result.front||!result.side||
+    result.front.rms>Math.max(original.front.rms+4,original.front.rms*1.20)||
+    result.side.rms>original.side.rms-1||
+    c.head>0.12||c.waist>0.12||
+    c.head>orig.head+0.04||c.waist>orig.waist+0.04||c.feet>orig.feet+0.035)
+      return seed;
+  const updated=[{at:seed[0].at.slice(),rot:work}];
+  updated.props=seed.props;updated.err=seed.err;
+  return updated;
+}
+// Test-only evaluation uses exactly one side-camera hypothesis chosen from the
+// front-IK seed, so the scores compare matching reference observations.
+function evaluateMultiView(p){
+  if(p.code!=='P-GL-001')return null;
+  const baseline=frontJointFit(p,autoFigures(p,'mediapipe'));
+  if(!baseline?.[0])return null;
+  const hypothesis=sideHypothesis(p,baseline[0].rot);
+  if(!hypothesis)return null;
+  const final=multiViewFit(p,baseline);
+  const summary=fig=>{
+    const m=multiViewMetrics(p,fig[0].rot,hypothesis);
+    return {frontRms:m.front?.rms,sideRms:m.side?.rms,...m.contact};
+  };
+  return {hypothesis:{yaw:hypothesis.yaw,swap:hypothesis.swap},
+    accepted:JSON.stringify(baseline[0].rot)!==JSON.stringify(final[0].rot),
+    before:summary(baseline),after:summary(final)};
+}
+
 function figuresFromEntry(e){
   const figs=e.figures.map(f=>({at:[0,0],rot:rigFromLandmarks(f.world)}));
   if(figs.length>1){const hip=f=>[(f.image[23][0]+f.image[24][0])/2,(f.image[23][1]+f.image[24][1])/2];const W=900,H=1200;
@@ -151,8 +397,14 @@ function dwEntries(code){if(code in DWA)return DWA[code];const src=DWRAW[code];i
     out[jp]={found:people.length,want:v.want,score:people.length?Math.min(...people.map(q=>q.conf)):0,figures:people.map(q=>{const image=q.kp.map(k=>[k[0],k[1]]);return{image,world:liftFlat(image,q.kp)};})};}
   return DWA[code]=out;}
 const SCORE_CACHE={};
-function scoreSource(p){if(SCORE_CACHE[p.code])return SCORE_CACHE[p.code];const dw=dwEntries(p.code)||{},mp=AF[p.code]||{},out={};
-  for(const a of ANG){const d=dw[a.jp],m=mp[a.jp];out[a.jp]=autoOk(d)?d:autoOk(m)?m:d||m;}return SCORE_CACHE[p.code]=out;}
+function scoreSource(p,sourceMode='default'){const key=p.code+':'+sourceMode;if(SCORE_CACHE[key])return SCORE_CACHE[key];const dw=dwEntries(p.code)||{},mp=AF[p.code]||{},out={};
+  for(const a of ANG){const d=dw[a.jp],m=mp[a.jp];
+    // Diagnostic mode: isolate MediaPipe detections where available. The default
+    // preserves the original DW-first selection for every existing catalogue pose.
+    out[a.jp]=sourceMode==='mediapipe'
+      ? (autoOk(m)?m:autoOk(d)?d:m||d)
+      : (autoOk(d)?d:autoOk(m)?m:d||m);
+  }return SCORE_CACHE[key]=out;}
 function triangulate(p,pick=onlyOne,A=AF[p.code]||{},priorFig=null,only=null){const fr=A['正面'];if(!autoOk(fr))return null;const frontFig=pick('正面',fr);if(!frontFig)return null;
   const views=[];let front=null;
   for(const a of ANG){const e=A[a.jp];if(!autoOk(e))continue;const f=pick(a.jp,e);if(!f)continue;
@@ -189,7 +441,7 @@ function autoCams(p){const A=AF[p.code]||{};const fr=A['正面'];const cams={};
         if(Math.abs(look)>0.004){const Z=m3.v(torsoFrame(fr.figures[0].world),[0,0,1]);const y0=Math.atan2(Z[0],Z[2]);const n=Math.abs(a.yaw)/D2;
           const faces=cy=>Math.sign(Math.sin(y0-cy));const want=Math.sign(look);c.yaw=faces(n)===want?Math.round(n*D2):faces(-n)===want?-Math.round(n*D2):c.yaw;}}}
     cams[a.jp]=c;}return cams;}
-function autoFit(p){const figs=autoFigures(p);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
+function autoFit(p,sourceMode='default'){const isTest=p.code==='P-GL-001';const useFrontFit=isTest&&(sourceMode==='ik'||sourceMode==='multi');const front=useFrontFit?frontJointFit(p,autoFigures(p,'mediapipe')):null;const figs=sourceMode==='multi'&&isTest?multiViewFit(p,front):useFrontFit?front:autoFigures(p,sourceMode==='ik'||sourceMode==='multi'?'default':sourceMode);if(!figs)return null;const approx=figs.length>1||!(figs.err<0.16);const cams=autoCams(p);const tri=triangulate(p);
   if(tri)for(const jp in tri.cams)if(cams[jp]){cams[jp].yaw=tri.cams[jp].yaw;cams[jp].pitch=tri.cams[jp].pitch;}
   if(!autoOk((AF[p.code]||{})['正面']))for(const jp of['斜め','横']){const e=(AF[p.code]||{})[jp];if(!autoOk(e)||!cams[jp])continue;const im=e.figures[0].image;cams[jp].yaw=(im[0][0]-(im[7][0]+im[8][0])/2<0?1:-1)*VIEW_ANGLE[jp].yaw;}
   return{figures:figs,fitted:false,start:startPreset(p),cams,source:'auto',version:FIT_VERSION,approx,props:figs.props||null};}
@@ -201,4 +453,4 @@ export function setFitData(autofit, dwfit) {
   for (const key of Object.keys(SCORE_CACHE)) delete SCORE_CACHE[key];
 }
 
-export { autoFit, startFigures, startPreset, rigFromLandmarks, figuresFromEntry, FIT_VERSION, presetByName };
+export { autoFit, startFigures, startPreset, rigFromLandmarks, figuresFromEntry, FIT_VERSION, presetByName, evaluateMultiView };
