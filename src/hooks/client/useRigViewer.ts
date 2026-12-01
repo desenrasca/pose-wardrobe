@@ -183,7 +183,18 @@ export function useRigViewer(list: LibraryItem[]) {
                     ? async () => structuredClone((await fetchFit(pose.code, 'ik')).figures)
                     : null,
                 onMultiFit: pose.code === 'P-GL-001'
-                    ? async () => structuredClone((await fetchFit(pose.code, 'multi')).figures)
+                    ? async () => {
+                        const [baseline, candidate] = await Promise.all([
+                            fetchFit(pose.code, 'ik'),
+                            fetchFit(pose.code, 'multi')
+                        ]);
+                        // The API intentionally falls back on rejected corrections.
+                        // Tell the user instead of silently displaying an identical pose.
+                        if (JSON.stringify(candidate.figures) === JSON.stringify(baseline.figures)) {
+                            throw new Error('候補は頭・腰の接触などの品質基準を満たさず、不採用です。元の2D補正版を維持します。');
+                        }
+                        return structuredClone(candidate.figures);
+                    }
                     : null,
                 onCreate: (views, figures) =>
                     void announceCreated(
