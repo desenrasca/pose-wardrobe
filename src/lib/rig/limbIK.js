@@ -71,8 +71,8 @@ export function solveTwoBoneIK(base, hinge, end, target, poleHint) {
     const distance = Math.min(maxDistance, Math.max(minDistance, requestedDistance));
     const goal = start.clone().addScaledVector(direction, distance);
 
-    let pole = (poleHint?.clone() ?? initialBendPole(base, hinge, end))
-        .addScaledVector(direction, -(poleHint?.dot(direction) ?? initialBendPole(base, hinge, end).dot(direction)));
+    let pole = poleHint?.clone() ?? initialBendPole(base, hinge, end);
+    pole.addScaledVector(direction, -pole.dot(direction));
     if (pole.lengthSq() < EPS) {
         pole = initialBendPole(base, hinge, end, new THREE.Vector3(0, 0, 1));
         pole.addScaledVector(direction, -pole.dot(direction));
