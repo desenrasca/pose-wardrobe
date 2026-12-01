@@ -22,6 +22,7 @@ This feature adds a **manual editing tool**, not another automated pose-estimati
 5. Use the **Front / Side / Back** camera buttons and orbit to check the depth and bending direction. The view is still fully rotatable.
 6. Click **Rotate** to adjust the bend/shoulder or hip orientation. Then select the next wrist or ankle and use IK again.
 7. Click **Undo last IK** to undo the most recent IK drag. Only after visually accepting a pose, click **Save pose to library**.
+8. Click **Export correction JSON** to download a portable `P-GL-001-rig-correction.json` file. Share it for review or use it with the separate draft correction-import workflow in PR #1. This export does **not** push changes to GitHub or overwrite the browser-stored pose.
 
 For P-GL-001 the intended *manual* constraints are the raised hand on top of the head, the other hand on the waist, a sideways pelvis offset, an anatomically reasonable shoulder and elbow bend, and supported feet. The current simplified rig has no automatic hand-object contact or full-body balance solver. **Do not assume this tool will create the correct pose automatically.** 
 
@@ -40,5 +41,5 @@ The tests verify target reachability, fixed bone lengths, clamping, repeated dra
 - Wrist moves preserve the existing hand rotation; exact palm contact requires additional wrist rotation.
 - The chosen bend plane derives from the original elbow/knee configuration and can be wrong if the source pose is badly estimated. Rotate the arm/leg first to establish a useful bending direction.
 - The existing automatic collision adjustment and grounding during full rig rebuild may affect manually positioned arms. Check after resizing/reopening.
-- Saved rigs live in the current browser's storage. The portable correction JSON import/export in draft PR #1 is **separate** and not merged into this branch yet.
+- Saved rigs live in the current browser's storage. This branch adds **export only** of the same version-1 correction JSON schema as draft PR #1. Import and GitHub catalogue merging are **separate** and not yet merged into this branch.
 - Begin with a single P-GL-001 manual master pose, review from multiple angles, then use it as a comparison baseline. Generalization to all 288 poses is intentionally out of scope.
