@@ -729,7 +729,7 @@ function showRig(ov, opts) {
       <div class="r3-sel">${label}${selected && !ikMode ? `<span class="r3-xyz">${xyz}</span>` : ""}</div>
       <div class="r3-row"><button data-p="mode-rotate" aria-pressed="${!ikMode}">Rotate</button><button data-p="mode-ik" aria-pressed="${ikMode}"${selected && IK_CHAINS[selected.n] ? "" : " disabled"}>IK Move wrist/ankle</button><button data-p="undo-ik"${ikUndo ? "" : " disabled"}>Undo last IK</button></div>
       <div class="r3-row"><button data-p="zero"${selected && !ikMode ? "" : " disabled"}>Reset joint</button><button data-p="mirror">Mirror pose</button><button data-p="vary">Vary pose</button>${onRefit ? '<button data-p="refit">Re-fit from drawing</button>' : ""}<button data-p="rest">Rest pose</button></div>
-      ${onSave ? '<div class="r3-row"><button data-p="save" class="pri">Save pose to library</button></div>' : ""}`;
+      ${onSave ? '<div class="r3-row"><button data-p="save" class="pri">Save pose to library</button><button data-p="export-correction">Export correction JSON</button></div>' : ""}`;
   }
   poseEl.onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -751,6 +751,17 @@ function showRig(ov, opts) {
     if (a === "mirror") { figures = figures.map(f => ({ at: [-f.at[0], f.at[1], f.at[2] || 0], rot: RIG.mirrorRot(f.rot) })); buildAll(); }
     if (a === "rest") { figures = figures.map(f => ({ at: f.at, rot: {} })); buildAll(); }
     if (a === "refit" && onRefit) { const n = onRefit(); if (n) { figures = n.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) })); buildAll(); } }
+    if (a === "export-correction" && onSave) {
+      const payload = {
+        version: 1,
+        code,
+        savedAt: new Date().toISOString(),
+        figures: figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+      download(blob, code.replace(/[^\w.-]+/g, "-") + "-rig-correction.json");
+      noteEl.textContent = "修正JSONを書き出しました。これはブラウザ保存やGitHub反映とは別です。";
+    }
     if (a === "save" && onSave) { onSave(figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }))); b.textContent = "Saved"; }
   };
   function renderSidePanel() {
