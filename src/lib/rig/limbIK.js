@@ -62,9 +62,12 @@ export function solveTwoBoneIK(base, hinge, end, target, poleHint) {
     if (upper < EPS || lower < EPS) return { ok: false, reason: 'zero-length-chain' };
 
     const aim = target.clone().sub(start);
+    const requestedDistance = aim.length();
+    // At the shoulder/hip itself there is no target direction. Use the current
+    // limb axis as a direction but retain the original zero requested distance.
     if (aim.lengthSq() < EPS) aim.copy(tip).sub(start);
     if (aim.lengthSq() < EPS) aim.set(0, 1, 0);
-    const requestedDistance = aim.length(), direction = aim.normalize();
+    const direction = aim.normalize();
     const tiny = Math.min(0.002, upper * 0.01, lower * 0.01);
     const minDistance = Math.abs(upper - lower) + tiny;
     const maxDistance = upper + lower - tiny;
