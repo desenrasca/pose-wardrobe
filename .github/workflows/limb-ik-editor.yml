@@ -1,0 +1,33 @@
+name: Manual limb IK editor checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rig/limbIK.js'
+      - 'src/lib/rig/viewer.js'
+      - 'tests/limb-ik.test.mjs'
+      - '.github/workflows/limb-ik-editor.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ik:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.27.0
+          run_install: false
+      - run: pnpm install --frozen-lockfile
+      - name: Analytic IK solver tests
+        run: node --test tests/limb-ik.test.mjs
+      - name: Viewer and solver syntax
+        run: |
+          node --input-type=module --check < src/lib/rig/viewer.js
+          node --input-type=module --check < src/lib/rig/limbIK.js
