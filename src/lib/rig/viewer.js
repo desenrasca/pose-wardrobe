@@ -7,6 +7,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { RIG } from "@/lib/rig/engine";
 import { figuresFromEntry } from "@/lib/fitting/autofit";
 import { loadBaseBody, buildMannequin } from "@/lib/rig/mannequin";
+import { IK_CHAINS, initialBendPole, solveTwoBoneIK } from "@/lib/rig/limbIK";
 const BODY = RIG.BODIES[0].b;
 const DEG = Math.PI / 180;
 const PARENT = { root: null, spine: "root", chest: "spine", neck: "chest", head: "neck", shL: "chest", shR: "chest", elL: "shL", elR: "shR", wrL: "elL", wrR: "elR", haL: "wrL", haR: "wrR", hipL: "root", hipR: "root", knL: "hipL", knR: "hipR", anL: "knL", anR: "knR", toL: "anL", toR: "anR" };
@@ -498,7 +499,7 @@ const CSS = `
 .r3-card[hidden]{display:none}.r3-pose{left:12px}.r3-side{right:12px}
 .r3-card b{font-size:13px}.r3-card p{margin:4px 0 8px;color:#5b6372;line-height:1.4}
 .r3-card button{border:0;background:#eceef1;color:#1d1d1f;border-radius:6px;padding:5px 9px;cursor:pointer;font:500 12px var(--f,system-ui)}
-.r3-card button.pri{background:#0a6cff;color:#fff}.r3-card button:disabled{opacity:.45;cursor:default}
+.r3-card button.pri{background:#0a6cff;color:#fff}.r3-card button[aria-pressed="true"]{background:#0a6cff;color:#fff}.r3-card button:disabled{opacity:.45;cursor:default}
 .r3-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .r3-sel{font-weight:600;margin:6px 0;display:flex;justify-content:space-between;gap:8px}.r3-xyz{font:500 11px ui-monospace,monospace;color:#5b6372}
 .r3-slider{display:grid;grid-template-columns:96px 1fr 50px;gap:6px;align-items:center;margin:5px 0}.r3-slider input{width:100%;accent-color:#0a6cff}.r3-slider output{font:11px ui-monospace,monospace;text-align:right;color:#5b6372}
@@ -634,6 +635,9 @@ function showRig(ov, opts) {
   const handleMat = new THREE.MeshBasicMaterial({ color: 0x0a6cff, depthTest: false, transparent: true, opacity: 0.9 });
   const handleSel = new THREE.MeshBasicMaterial({ color: 0xff7a1a, depthTest: false });
   let figs = [], helpers = [], handles = [], posing = false, bonesOn = false, meshOn = true, selected = null;
+  let ikMode = false, ikPole = null, ikUndo = null;
+  const ikTarget = new THREE.Object3D();
+  scene.add(ikTarget);
   const tc = new TransformControls(camera, renderer.domElement);
   tc.setMode("rotate"); tc.setSpace("local"); tc.size = 0.75; tc.enabled = false; tc.visible = false;
   scene.add(tc);
@@ -661,31 +665,103 @@ function showRig(ov, opts) {
   }
   function select(h) {
     selected = h;
+    if (!h || !IK_CHAINS[h.n]) ikMode = false;
     handles.forEach(x => x.m.material = x === h ? handleSel : handleMat);
-    if (h) { tc.attach(figs[h.fi].bones[h.n]); tc.enabled = tc.visible = true; } else { tc.detach(); tc.enabled = tc.visible = false; }
+    tc.detach();
+    if (h) {
+      const isIK = ikMode && !!IK_CHAINS[h.n];
+      tc.setMode(isIK ? "translate" : "rotate");
+      tc.setSpace(isIK ? "world" : "local");
+      if (isIK) {
+        figs[h.fi].bones[h.n].getWorldPosition(ikTarget.position);
+        tc.attach(ikTarget);
+      } else tc.attach(figs[h.fi].bones[h.n]);
+      tc.enabled = tc.visible = true;
+    } else tc.enabled = tc.visible = false;
     renderPosePanel();
   }
-  tc.addEventListener("dragging-changed", e => { controls.enabled = !e.value; if (!e.value) { syncRot(); groundFigures(figs); } });
-  tc.addEventListener("objectChange", () => { if (selected) { const e = new THREE.Euler().setFromQuaternion(figs[selected.fi].bones[selected.n].quaternion, "YZX"); const out = poseEl.querySelector(".r3-xyz"); if (out) out.textContent = [e.x, e.y, e.z].map(a => Math.round(a / DEG) + "°").join(" · "); } });
+  function selectedIKBones() {
+    if (!ikMode || !selected || !IK_CHAINS[selected.n]) return null;
+    const [root, hinge, tip] = IK_CHAINS[selected.n];
+    const bones = figs[selected.fi]?.bones;
+    return bones ? [bones[root], bones[hinge], bones[tip]] : null;
+  }
+  tc.addEventListener("dragging-changed", e => {
+    controls.enabled = !e.value;
+    if (e.value) {
+      const bones = selectedIKBones();
+      if (bones) {
+        ikUndo = figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }));
+        ikPole = initialBendPole(...bones, camera.getWorldDirection(new THREE.Vector3()));
+      }
+    } else {
+      const bones = selectedIKBones();
+      if (bones) bones[2].getWorldPosition(ikTarget.position);
+      syncRot();
+      groundFigures(figs);
+      ikPole = null;
+    }
+  });
+  tc.addEventListener("objectChange", () => {
+    if (!selected) return;
+    const bones = selectedIKBones();
+    if (bones) {
+      const result = solveTwoBoneIK(...bones, ikTarget.position, ikPole);
+      if (result.ok) {
+        figs[selected.fi].mesh.skeleton.update();
+        noteEl.textContent = result.clamped
+          ? "IK: 届かない位置は腕・脚の長さの範囲に制限しています。"
+          : "IK: 手首・足首を移動しました。保存するには Save pose to library を押してください。";
+      }
+      return;
+    }
+    const e = new THREE.Euler().setFromQuaternion(figs[selected.fi].bones[selected.n].quaternion, "YZX");
+    const out = poseEl.querySelector(".r3-xyz");
+    if (out) out.textContent = [e.x, e.y, e.z].map(a => Math.round(a / DEG) + "°").join(" · ");
+  });
   function renderPosePanel() {
     if (!posing) { poseEl.hidden = true; return; }
     poseEl.hidden = false;
     const label = selected ? `${figs.length > 1 ? "Figure " + "AB"[selected.fi] + " · " : ""}${NAME[selected.n]}` : "No joint selected";
     let xyz = "";
     if (selected) { const e = new THREE.Euler().setFromQuaternion(figs[selected.fi].bones[selected.n].quaternion, "YZX"); xyz = [e.x, e.y, e.z].map(a => Math.round(a / DEG) + "°").join(" · "); }
-    poseEl.innerHTML = `<b>Pose</b><p>Click a blue dot to pick a joint, then drag the rings to turn it. Red, green and blue rings turn around X, Y and Z.</p>
-      <div class="r3-sel">${label}${selected ? `<span class="r3-xyz">${xyz}</span>` : ""}</div>
-      <div class="r3-row"><button data-p="zero"${selected ? "" : " disabled"}>Reset joint</button><button data-p="mirror">Mirror pose</button><button data-p="vary">Vary pose</button>${onRefit ? '<button data-p="refit">Re-fit from drawing</button>' : ""}<button data-p="rest">Rest pose</button></div>
-      ${onSave ? '<div class="r3-row"><button data-p="save" class="pri">Save pose to library</button></div>' : ""}`;
+    poseEl.innerHTML = `<b>Pose</b><p>Select a blue joint. Rotate uses rings; for a wrist or ankle choose IK Move to drag its 3D position, moving the elbow or knee with it. Switch camera views to check depth. Edits are not auto-saved.</p>
+      <div class="r3-sel">${label}${selected && !ikMode ? `<span class="r3-xyz">${xyz}</span>` : ""}</div>
+      <div class="r3-row"><button data-p="mode-rotate" aria-pressed="${!ikMode}">Rotate</button><button data-p="mode-ik" aria-pressed="${ikMode}"${selected && IK_CHAINS[selected.n] ? "" : " disabled"}>IK Move wrist/ankle</button><button data-p="undo-ik"${ikUndo ? "" : " disabled"}>Undo last IK</button></div>
+      <div class="r3-row"><button data-p="zero"${selected && !ikMode ? "" : " disabled"}>Reset joint</button><button data-p="mirror">Mirror pose</button><button data-p="vary">Vary pose</button>${onRefit ? '<button data-p="refit">Re-fit from drawing</button>' : ""}<button data-p="rest">Rest pose</button></div>
+      ${onSave ? '<div class="r3-row"><button data-p="save" class="pri">Save pose to library</button><button data-p="export-correction">Export correction JSON</button></div>' : ""}`;
   }
   poseEl.onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
     const a = b.dataset.p;
+    if (a === "mode-rotate" || a === "mode-ik") {
+      if (a === "mode-ik" && (!selected || !IK_CHAINS[selected.n])) return;
+      ikMode = a === "mode-ik";
+      select(selected);
+      return;
+    }
+    if (a === "undo-ik" && ikUndo) {
+      figures = ikUndo.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }));
+      ikUndo = null;
+      buildAll();
+      return;
+    }
     if (a === "zero" && selected) { figs[selected.fi].bones[selected.n].quaternion.identity(); syncRot(); groundFigures(figs); }
     if (a === "vary") { figures = figures.map(f => ({ at: f.at, rot: varyRot(f.rot) })); buildAll(); }
     if (a === "mirror") { figures = figures.map(f => ({ at: [-f.at[0], f.at[1], f.at[2] || 0], rot: RIG.mirrorRot(f.rot) })); buildAll(); }
     if (a === "rest") { figures = figures.map(f => ({ at: f.at, rot: {} })); buildAll(); }
     if (a === "refit" && onRefit) { const n = onRefit(); if (n) { figures = n.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) })); buildAll(); } }
+    if (a === "export-correction" && onSave) {
+      const payload = {
+        version: 1,
+        code,
+        savedAt: new Date().toISOString(),
+        figures: figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+      download(blob, code.replace(/[^\w.-]+/g, "-") + "-rig-correction.json");
+      noteEl.textContent = "修正JSONを書き出しました。これはブラウザ保存やGitHub反映とは別です。";
+    }
     if (a === "save" && onSave) { onSave(figures.map(f => ({ at: f.at.slice(), rot: JSON.parse(JSON.stringify(f.rot)) }))); b.textContent = "Saved"; }
   };
   function renderSidePanel() {
@@ -813,7 +889,7 @@ function showRig(ov, opts) {
     if (a === "look") { look = looks(b.dataset.look); scene.background.set(look.background); figs.forEach(f => { f.mesh.material = look.body; f.lines.material = look.lines; f.outline.material = look.outline; }); tools.querySelectorAll('[data-r3="look"]').forEach(x => x.setAttribute("aria-pressed", x === b)); }
     if (a === "mesh") { meshOn = toggle(); figs.forEach(f => { f.mesh.visible = f.lines.visible = f.outline.visible = meshOn; }); }
     if (a === "bones") { bonesOn = toggle(); helpers.forEach(h => h.visible = bonesOn); }
-    if (a === "pose") { posing = toggle(); handles.forEach(h => h.m.visible = posing); if (!posing) select(null); renderPosePanel(); noteEl.textContent = posing ? "Pose mode: click a blue dot, then drag the rings. Orbit still works by dragging empty space." : baseNote; }
+    if (a === "pose") { posing = toggle(); handles.forEach(h => h.m.visible = posing); if (!posing) select(null); renderPosePanel(); noteEl.textContent = posing ? "Pose: select a blue dot. Rotate joints or switch to IK Move for wrists/ankles; drag empty space to orbit." : baseNote; }
     if (a === "ref") { ref.hidden = !toggle(); resize(); }
     if (a === "body") { const on = toggle(); sideEl.hidden = !on; if (on) renderSidePanel(); }
     if (a === "create" && onCreate) {
@@ -830,7 +906,7 @@ function showRig(ov, opts) {
     if (a === "bvh") figs.forEach((f, i) => { const rp = f.bones.root.position.clone().add(f.group.position); download(new Blob([bvhText({ rot: figures[i].rot, rootPosition: rp })], { type: "text/plain" }), name + (figs.length > 1 ? "-" + "AB"[i] : "") + ".bvh"); });
   };
   const prev = cleanup;
-  cleanup = () => { alive = false; normalTarget.dispose(); document.removeEventListener("keydown", onArrow, true); ro.disconnect(); tc.dispose(); renderer.dispose(); prev && prev(); };
+  cleanup = () => { alive = false; normalTarget.dispose(); document.removeEventListener("keydown", onArrow, true); ro.disconnect(); tc.detach(); scene.remove(ikTarget); tc.dispose(); renderer.dispose(); prev && prev(); };
 }
 
 export const RigViewer = {
