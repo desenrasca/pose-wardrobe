@@ -94,6 +94,9 @@ test('viewer wiring keeps IK opt-in and supports undo without changing the save 
     assert.match(text,/IK Move wrist\/ankle/);
     assert.match(text,/data-p="mode-ik"/);
     assert.match(text,/data-p="undo-ik"/);
+    assert.match(text,/data-p="export-correction"/);
+    assert.match(text,/code\.replace\(/);
+    assert.match(text,/version: 1/);
     assert.match(text,/solveTwoBoneIK\(\.\.\.bones, ikTarget\.position, ikPole\)/);
     assert.match(text,/if \(a === "undo-ik" && ikUndo\)/);
     assert.match(text,/if \(a === "save" && onSave\)/);
