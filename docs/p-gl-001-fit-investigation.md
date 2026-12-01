@@ -122,3 +122,17 @@ The regression test `tests/fit-mode-integration.test.mjs` invokes the actual `au
 4. Only after real-view acceptance, assess GLB/BVH export and import integrity in the target tool before any PR merge.
 
 Status: code and numerical CI checks can pass; **real 3D visual acceptance is still pending**.
+
+## 2026-12-01 user preview: multi-view version visually **REJECTED**
+
+User supplied four actual preview screenshots: approximate front, side, rear and oblique rotations. The preview displayed `Try 3D multi-view (test)`, confirming deployment of the experimental controls. Observed failures: raised hand crosses the face/neck rather than resting naturally on top of the head; shoulder/arm depth and back silhouette are implausible; body S-curve and leg placements do not resemble the reference drawing. **Not suitable for a pose reference. Do not save, promote or merge.**
+
+Why the old green CI was misleading:
+- The numerical objective measures reprojection to automatic MediaPipe points, not human-verified anatomy.
+- The side-view yaw and left/right mapping were selected from the already-bad initial fit. The five drawings are not verified as coherent projections of the same 3D model.
+- The previous acceptance check tested *relative improvement*. It passed with a hand-to-head gap of **0.221 m** (22 cm) — an unacceptable contact for this gesture.
+- The two feet's relative height is not a complete contact or balance test; tests also did not detect shoulder/arm penetration or incorrect silhouette.
+
+**Containment patch**: for P-GL-001 only, require the final raised-hand/head and other-hand/waist gaps to each be <=0.12 m in addition to the old relative checks. This is a necessary guard, **not** proof of pose plausibility. This known-bad candidate is now rejected and the existing front-only fit is retained. The UI indicates rejection instead of silently showing an identical pose. Regression test must preserve this failure classification. No change to other 287 poses, main, or production deployment.
+
+**Strategy change**: stop tuning the same reprojection-only objective. Next, establish one manually verified 3D master pose (head touch, waist touch, S-line and foot placements) in a real pose editor, and validate its front/side/back views *before* using it as a template or training/optimization target. Compare that baseline with alternative pose-estimation/rigging approaches. Keep the 2D library and the JSON correction mechanism as independent useful assets. Do not assume every reference set is one physically consistent 3D pose.
