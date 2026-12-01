@@ -320,11 +320,15 @@ function multiViewFit(p,seed){
   }
   if(!changed)return seed;
   const result=multiViewMetrics(p,work,hypothesis),orig=original.contact,c=result.contact;
-  // A side-view improvement alone must never trump a badly damaged front fit,
-  // broken head/waist contact, or unequal foot heights. Fall back to the front fit.
+  // Improving a bad pose is NOT the same as producing a usable pose.
+  // The previous relative-only guard accepted a hand 22 cm from the head.
+  // Add absolute requirements for this one known pose; they are necessary
+  // but not sufficient (a hand passing through the face still needs review).
+  // These thresholds are provisional, not a general standard for all poses.
   if(!result.front||!result.side||
     result.front.rms>Math.max(original.front.rms+4,original.front.rms*1.20)||
     result.side.rms>original.side.rms-1||
+    c.head>0.12||c.waist>0.12||
     c.head>orig.head+0.04||c.waist>orig.waist+0.04||c.feet>orig.feet+0.035)
       return seed;
   const updated=[{at:seed[0].at.slice(),rot:work}];
