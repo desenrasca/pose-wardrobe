@@ -62,3 +62,41 @@ test('invalid chain, zero length and invalid coordinates fail without rotating a
     const short=chain(0,1);
     assert.equal(solveTwoBoneIK(short.base,short.hinge,short.end,new THREE.Vector3(1,1,0)).ok,false);
 });
+
+
+test('IK works when mannequin is rotated and translated in a parent group',()=>{
+    const g=new THREE.Group();
+    g.position.set(2,0.5,3);
+    g.rotation.set(0,Math.PI/3,0);
+    const {base,hinge,end}=chain(0.8,0.65);
+    g.add(base);
+    g.updateMatrixWorld(true);
+    const target=pos(base).add(new THREE.Vector3(0,0.7,0.7));
+    const result=solveTwoBoneIK(base,hinge,end,target,new THREE.Vector3(0,1,0));
+    assert.equal(result.ok,true);
+    assert.ok(pos(end).distanceTo(target)<0.002);
+    assert.equal(localLen(hinge),0.8);
+    assert.equal(localLen(end),0.65);
+});
+
+test('near-zero target is clamped rather than producing a flipped or stretched limb',()=>{
+    const {base,hinge,end}=chain(1,1);
+    const result=solveTwoBoneIK(base,hinge,end,pos(base),new THREE.Vector3(0,1,0));
+    assert.equal(result.ok,true);
+    assert.equal(result.clamped,true);
+    assert.ok(pos(end).distanceTo(pos(base))>0);
+    assert.ok([base,hinge,end].every(b=>[b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w].every(Number.isFinite)));
+});
+
+test('viewer wiring keeps IK opt-in and supports undo without changing the save flow',async()=>{
+    const {readFile}=await import('node:fs/promises');
+    const text=await readFile(new URL('../src/lib/rig/viewer.js',import.meta.url),'utf8');
+    assert.match(text,/IK Move wrist\/ankle/);
+    assert.match(text,/data-p="mode-ik"/);
+    assert.match(text,/data-p="undo-ik"/);
+    assert.match(text,/solveTwoBoneIK\(\.\.\.bones, ikTarget\.position, ikPole\)/);
+    assert.match(text,/if \(a === "undo-ik" && ikUndo\)/);
+    assert.match(text,/if \(a === "save" && onSave\)/);
+    assert.match(text,/onSave\(figures\.map/);
+    assert.match(text,/if \(!h \|\| !IK_CHAINS\[h\.n\]\) ikMode = false/);
+});
